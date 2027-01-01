@@ -9,7 +9,7 @@
 
 > **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
 
-- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 強化版電子領標文字層 `.pdf` ＋ 標單土方運距／開挖棄土自動偵測 ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 公共工程再生粒料與循環建材合規檢核 ＋ 全三模組 1 鍵技師簽證交件包 `.zip`［PCCES 9 檔／LEBR 7 檔／電氣 7 檔］＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 強化版電子領標文字層 `.pdf` ＋ 標單單價／預算影響比 LCC 一鍵整合試算 ＋ 標單土方運距／開挖棄土自動偵測 ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 公共工程再生粒料與循環建材合規檢核 ＋ 全三模組 1 鍵技師簽證交件包 `.zip`［PCCES 9 檔／LEBR 7 檔／電氣 7 檔］＋ 髒標單 5 碼批次選配 ＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
 - **2027/7/1 公有建築強制 LEBR 低蘊含碳與 B-LCC / P-LCC 構件前評估試算器（含 1 鍵 7 檔送審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/lebr
 - **免費審查樣本驗貨（直接下載 16 份無浮水印原檔：PCCES＋技師簽證附錄 DOCX＋電子領標 PDF＋LEBR/B-LCC＋2026 電氣＋Revit IFC4＋1 頁組合 CBAM 原生 PDF）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區（含 1 鍵 7 檔預審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/electrical
