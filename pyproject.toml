@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inlux-civesg"
+version = "3.7.0"
+description = "Deterministic Taiwan Public Works Carbon Accounting (PCC eid=9599: 14,841 official records), 2027/7/1 LEBR Embodied Carbon CFR Pre-Assessment & MOEA 2026-11-04 Electrical Code CLI + MCP Stdio Bridge."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{name = "INLUX", email = "support@sitepulsefoundry.com"}]
+keywords = [
+  "mcp",
+  "mcp-server",
+  "taiwan",
+  "pcces",
+  "carbon-accounting",
+  "esg",
+  "lebr",
+  "embodied-carbon",
+  "civil-engineering",
+  "electrical-engineering",
+  "public-works",
+  "ai-agent",
+  "claude",
+  "cursor",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://civesg.sitepulsefoundry.com/"
+Documentation = "https://civesg.sitepulsefoundry.com/guides"
+"LEBR 2027 Calculator" = "https://civesg.sitepulsefoundry.com/lebr"
+"Sample Deliverables" = "https://civesg.sitepulsefoundry.com/sample-deliverables"
+"Electrical 2026 Code" = "https://civesg.sitepulsefoundry.com/electrical"
+Repository = "https://github.com/inlux-studio/inlux-civesg"
+"Bug Tracker" = "https://github.com/inlux-studio/inlux-civesg/issues"
+
+[project.scripts]
+civesg = "inlux_civesg.cli:main"
+civesg-mcp = "inlux_civesg.cli:main_mcp"
+
+[tool.setuptools.packages.find]
+include = ["inlux_civesg*"]

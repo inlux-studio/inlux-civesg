@@ -1,0 +1,94 @@
+# INLUX CivESG (`inlux-civesg`) — 台灣 2027 公共工程減碳、LEBR 低蘊含碳建築 & 2026-11-04 配電法規 CLI ＋ MCP Server
+
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-com.sitepulsefoundry.civesg%2Finlux--civesg-047857)](https://registry.modelcontextprotocol.io/v0/servers?search=inlux-civesg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0F172A.svg)](LICENSE)
+[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Pure%20Python)-blue.svg)](pyproject.toml)
+
+> **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
+
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv`）**：https://civesg.sitepulsefoundry.com/
+- **2027/7/1 公有建築強制 LEBR 低蘊含碳前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
+- **免費審查樣本驗貨（活公式 SUMIF Excel ＋ 標楷體 Word/ODT ＋ A4 SVG）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
+- **20 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
+- **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
+
+---
+
+## 安裝方式（Zero Dependencies, Python 3.10+）
+
+```bash
+# 從 GitHub Release 直接安裝（純標準庫、零相依）
+pip install https://github.com/inlux-studio/inlux-civesg/releases/download/v3.7.0/inlux_civesg-3.7.0-py3-none-any.whl
+```
+
+## 快速上手 CLI
+
+```bash
+# 1. 免費查詢 14,841 筆台灣工程會 eid=9599 官方碳排放係數
+civesg search "預拌混凝土 280" --sector 水利工程
+
+# 2. 精準查詢 PCCES 編碼＋自動列出官方同單位更低碳替代工項
+civesg code 0331027003
+
+# 3. 2027/7/1 公有建築強制 LEBR 減碳率 (CFR)、等級與台灣建築中心 TABC 評定費
+civesg lebr --tfa 6500 --strength 280 --admix mix20 --trees 80
+
+# 4. 土方運距縮短（0.337 kgCO2e/m3*km）＋施工機具柴油（3.56 kgCO2e/L）減碳精算
+civesg haul --m3 10000 --base-km 20 --opt-km 8 --base-diesel 5000 --opt-diesel 3500
+
+# 5. 2026-11-04 經濟部用戶用電設備裝置規則 7 項法定計算器
+civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65,"starter_type":"vfd"}'
+civesg elec conduit_fill --params '{"wires":[[38,3],[14,1]],"conduit_type":"RSG"}'
+```
+
+## 串接 Claude Desktop / Cursor / Windsurf / Antigravity（MCP）
+
+### 方式一：直接連線 Streamable HTTP MCP（免安裝、免費唯讀）
+
+```json
+{
+  "mcpServers": {
+    "inlux-civesg": {
+      "type": "http",
+      "url": "https://civesg.sitepulsefoundry.com/mcp"
+    }
+  }
+}
+```
+
+### 方式二：透過 `civesg-mcp` Stdio 橋接器
+
+```json
+{
+  "mcpServers": {
+    "inlux-civesg": {
+      "command": "civesg-mcp"
+    }
+  }
+}
+```
+
+## 5 支確定性公開 MCP 工具
+
+| MCP 工具 | 用途與官方依據 |
+|---|---|
+| `search_pcc_carbon_factors` | 全文檢索台灣工程會 `eid=9599`（115-11-16）14,841 筆官方碳排放係數 |
+| `get_pcc_factor_by_code` | 精準查取 PCCES 編碼原值＋自動列出同章節同單位官方低碳替代工項 |
+| `estimate_lebr_embodied_carbon` | 2027/7/1 公有建築強制 LEBR 減碳率 (CFR)、7 等級與 TABC 評定費模擬 |
+| `calculate_earthwork_haul_fuel_carbon` | 傾卸卡車運距（0.337）＋施工機具柴油（3.56）減碳確定性計算 |
+| `run_tw_electrical_2026_calc` | 2026-11-04 經濟部裝置規則 7 大求解器（馬達分路、安培折減、40% 管徑、壓降、變壓器短路 Icu、APFC、發電機步進） |
+
+## 審查級完整交付檔案（Web 工作台）
+
+CLI 與 MCP 查表／計算永久免費開放。如需上傳整份 2027 雲端版 PCCES（`.xlsx`/`.xls`/`.ods`/`.xml`/`.csv`）一鍵產出審查可交付原檔：
+- **100% `SUMIF` 活公式 `.xlsx` 精算工作簿**（3 工作表，改數量立即連動重算）
+- **7 節完整標楷體 Word (`.docx`) ＋ 政府 ODF (`.odt`) 服務建議書減碳專章**
+- **2027 LEBR 專屬前評估報告（`.docx` / `.odt` / 活公式 `.xlsx`）**
+- **2026-11-04 配電 60 點預審意見書（`.docx` / 活公式 `.xlsx` / A4 PDF）**
+
+👉 單案交付包 **NT$590（含稅・30 天無限重算）** ／ 事務所年度買斷 **NT$4,990（365 天一次付清・免自動續扣）**：https://civesg.sitepulsefoundry.com/?tab=pricing#workbench
+
+---
+
+Published by **INLUX｜胤光** · Support: `support@sitepulsefoundry.com`
