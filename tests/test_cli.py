@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.14.0"
+    assert __version__ == "3.15.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -184,3 +184,36 @@ def test_cmd_timeline_demo_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "4 revisions: V0 -> V3" in out and "-260.00 tCO2e (-26.00%)" in out
+
+
+def test_cmd_green_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "project_name": "2027 循環建材檢核示範案",
+        "net_reduction_pct": 19.54,
+        "green_procurement": {
+            "readiness_score": 84,
+            "compliance_grade": "優等示範級 (A)",
+            "pillars": [
+                {
+                    "title": "低碳膠結材／礦物摻料混凝土",
+                    "applicable": True,
+                    "status": "達標",
+                    "baseline_adoption_pct": 0.0,
+                    "optimized_adoption_pct": 100.0,
+                    "green_qty_display": "2,110.0 M3",
+                    "carbon_saved_tco2e": 131.7,
+                },
+                {
+                    "title": "再生瀝青 (RAP) 與再生粒料鋪面／級配",
+                    "applicable": False,
+                    "status": "不適用 (N/A)",
+                },
+            ],
+        },
+    }
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
+        rc = cli.cmd_green("hydraulic", "", "水利工程", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "84/100" in out and "優等示範級 (A)" in out and "131.70t" in out

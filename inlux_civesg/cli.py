@@ -11,6 +11,7 @@ Commands:
   civesg diff before.civesg.json after.civesg.json  Two-project change-order carbon variance attribution (free)
   civesg timeline --demo | v0.json v1.json v2.json  Multi-revision lifecycle trajectory V0->Vn (free)
   civesg portfolio --demo | proj1.civesg.json proj2.civesg.json  Multi-project rollup & EU CBAM cement/steel crosswalk (free)
+  civesg green [--archetype hydraulic|road_ac|rc_building|sewer_culvert | --csv boq.csv]  Taiwan Circular Economy & Recycled Aggregates Green Procurement audit (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
 from __future__ import annotations
@@ -405,6 +406,39 @@ def cmd_portfolio(
     return 0
 
 
+def cmd_green(archetype: str, csv_path: str, sector: str, as_json: bool, mcp_url: str) -> int:
+    """Run Taiwan Public Works Circular Economy, Recycled Aggregates & Green Procurement compliance audit."""
+    args: dict[str, Any] = {"archetype": archetype, "sector_preference": sector}
+    if csv_path:
+        p = Path(csv_path)
+        if not p.is_file():
+            print(f"File not found: {csv_path}", file=sys.stderr)
+            return 1
+        args["boq_csv"] = p.read_text(encoding="utf-8-sig")
+    st, data = _call_mcp_tool("audit_green_procurement_circularity", args, mcp_url=mcp_url)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    gp = data.get("green_procurement") or {}
+    print(
+        f"INLUX CivESG Green Procurement & Recycled Aggregates Audit — {data.get('project_name', '')}\n"
+        f"Score: {gp.get('readiness_score', 0)}/100 ({gp.get('compliance_grade', '-')}) | Net Reduction: -{data.get('net_reduction_pct', 0)}%"
+    )
+    print("-" * 96)
+    for pl in gp.get("pillars") or []:
+        if pl.get("applicable"):
+            print(
+                f"  [{pl['status']:<6}] {pl['title']:<26} "
+                f"base={pl['baseline_adoption_pct']:>5.1f}% -> opt={pl['optimized_adoption_pct']:>5.1f}% | "
+                f"{pl['green_qty_display']} (saved {pl['carbon_saved_tco2e']:,.2f}t)"
+            )
+        else:
+            print(f"  [N/A   ] {pl['title']:<26} (not applicable to this BOQ)")
+    print("-" * 96)
+    print(f"Export 1-Click 9-File PE Stamp Submission Bundle (.zip) & PE Audit Appendix (.docx): {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -529,6 +563,12 @@ def main(argv: list[str] | None = None) -> None:
     p_pf.add_argument("--tw-fee", type=float, default=300.0, help="Taiwan carbon fee NT$/tCO2e (default 300)")
     p_pf.add_argument("--json", action="store_true")
 
+    p_gr = sub.add_parser("green", help="Audit Taiwan public works circular economy, recycled aggregates (RAP/CLSM) & green procurement readiness")
+    p_gr.add_argument("--archetype", default="hydraulic", choices=["hydraulic", "road_ac", "rc_building", "sewer_culvert"])
+    p_gr.add_argument("--csv", dest="csv_path", default="", help="Optional local BOQ CSV file to audit")
+    p_gr.add_argument("--sector", default="水利工程", help="Preferred PCC sector")
+    p_gr.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -554,6 +594,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_timeline(args.files, args.demo, args.scenario, args.json, ep))
     if args.command == "portfolio":
         raise SystemExit(cmd_portfolio(args.files, args.demo, args.eu_ets, args.fx, args.tw_fee, args.json, ep))
+    if args.command == "green":
+        raise SystemExit(cmd_green(args.archetype, args.csv_path, args.sector, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return
