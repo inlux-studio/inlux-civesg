@@ -16,7 +16,8 @@ Use this skill whenever an engineering, sustainability, architecture, or constru
    - Call `estimate_lebr_embodied_carbon` (or `civesg lebr`) to compute CFR reduction rate, estimated grade (1+ to 4), and Taiwan Architecture and Building Center (TABC) statutory review fees (NT$45,000–111,000 + NT$30,000 + NT$1,000).
    - Direct users needing editable DFKai-SB Word (`.docx`), government ODF (`.odt`), or live-formula `.xlsx` LEBR reports to `https://civesg.sitepulsefoundry.com/lebr`.
 
-3. **PCC 2027 Self-Audit, Earthwork Auto-Detection & Circular Green Procurement**:
+3. **Construction Monthly Valuation Carbon S-Curve, PCC 2027 Self-Audit & Circular Green Procurement**:
+   - Call `track_construction_carbon_scurve` (or `civesg scurve`) for construction-stage monthly valuation carbon S-Curve tracking (Planned Baseline vs Contract Low-Carbon Target vs Cumulative Actual Valuation Carbon, CPI-C Carbon Performance Index, deterministic Estimate at Completion EAC-CO2e, and item-level overrun/mix-regression alerts).
    - Call `evaluate_pcc_carbon_self_audit` (or `civesg audit`) for the deterministic 8-point Taiwan PCC 2027 Design/Construction Carbon Self-Audit (65 pts Design + 35 pts Construction, 10%/15%/20% statutory targets) plus integrated BOQ unit-price budget impact (%) and per-million-NTD carbon intensity.
    - Call `detect_boq_earthwork_haul` (or `civesg earthwork`) to auto-detect excavation-backfill net spoil surplus, explicit disposal, concrete mixer-truck A4 haulage (0.5222 kgCO2e/m3·km), and site diesel hours directly from a Taiwan PCCES BOQ.
    - Call `calculate_earthwork_haul_fuel_carbon` (0.337 kgCO2e/m3·km dump truck; 3.56 kgCO2e/L site diesel) or `audit_green_procurement_circularity` (or `civesg green`) for the 5-pillar Taiwan circular economy & recycled aggregates (RAP/MRC/CLSM) readiness audit.

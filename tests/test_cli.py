@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.18.0"
+    assert __version__ == "3.19.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -285,3 +285,32 @@ def test_cmd_audit_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "95/100" in out and "NT$20,338,500" in out and "-0.64%" in out and "57.74 -> 46.75" in out
+
+
+def test_cmd_scurve_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "project_name": "2027 區域排水防洪與抽水站改建工程（第1期～第6期估驗計價碳排月報）",
+        "summary": {
+            "latest_period_label": "第6期",
+            "latest_period_date": "2027-07",
+            "actual_physical_progress_pct": 91.2,
+            "planned_cum_progress_pct": 88.0,
+            "cpi_carbon": 1.088,
+            "status_zh": "達標控管",
+            "contract_baseline_tco2e": 1105.0,
+            "contract_target_tco2e": 885.0,
+            "actual_cum_net_tco2e": 745.0,
+            "eac_net_tco2e": 825.0,
+            "eac_reduction_vs_baseline_pct": 25.34,
+        },
+        "periods": [
+            {"period_label": "第3期", "period_date": "2027-04", "actual_progress_pct": 42.0, "earned_target_cum_tco2e": 355.0, "actual_cum_net_tco2e": 376.0, "variance_vs_earned_tco2e": 21.0, "cpi_carbon": 0.944, "status_zh": "超排預警"},
+            {"period_label": "第6期", "period_date": "2027-07", "actual_progress_pct": 91.2, "earned_target_cum_tco2e": 810.0, "actual_cum_net_tco2e": 745.0, "variance_vs_earned_tco2e": -65.0, "cpi_carbon": 1.088, "status_zh": "達標控管"},
+        ],
+    }
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
+        rc = cli.cmd_scurve("", True, "水利工程", None, False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "CPI-C: 1.088" in out and "EAC: 825.0 t" in out and "超排預警" in out

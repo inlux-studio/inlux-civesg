@@ -13,6 +13,7 @@ Commands:
   civesg portfolio --demo | proj1.civesg.json proj2.civesg.json  Multi-project rollup & EU CBAM cement/steel crosswalk (free)
   civesg green [--archetype hydraulic|road_ac|rc_building|sewer_culvert | --csv boq.csv]  Taiwan Circular Economy & Recycled Aggregates Green Procurement audit (free)
   civesg audit [--archetype hydraulic|road_ac|rc_building|sewer_culvert | --csv boq.csv]  PCC 2027 8-point design/construction carbon self-audit & BOQ budget LCC (free)
+  civesg scurve [--demo | --csv progress.csv]  Construction monthly valuation carbon S-Curve, CPI-C & EAC-CO2e tracker (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
 from __future__ import annotations
@@ -507,6 +508,43 @@ def cmd_audit(archetype: str, csv_path: str, sector: str, as_json: bool, mcp_url
     return 0
 
 
+def cmd_scurve(csv_path: str, use_demo: bool, sector: str, diesel_budget: float | None, as_json: bool, mcp_url: str) -> int:
+    """Track Taiwan 2027 construction monthly valuation progress carbon S-Curve (CPI-C & EAC-CO2e)."""
+    args: dict[str, Any] = {"use_demo": bool(use_demo or not csv_path), "sector_preference": sector}
+    if csv_path:
+        p = Path(csv_path)
+        if not p.is_file():
+            print(f"File not found: {csv_path}", file=sys.stderr)
+            return 1
+        args["progress_csv"] = p.read_text(encoding="utf-8-sig")
+        args["use_demo"] = False
+    if diesel_budget is not None:
+        args["contract_diesel_budget_l"] = diesel_budget
+    st, data = _call_mcp_tool("track_construction_carbon_scurve", args, mcp_url=mcp_url)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    s = data.get("summary") or {}
+    print(
+        f"INLUX CivESG Construction Carbon S-Curve — {data.get('project_name', '')}\n"
+        f"Latest: {s.get('latest_period_label', '-')} ({s.get('latest_period_date', '-')}) | "
+        f"Progress: {s.get('actual_physical_progress_pct', 0)}% (Planned {s.get('planned_cum_progress_pct', 0)}%) | "
+        f"CPI-C: {float(s.get('cpi_carbon') or 1.0):.3f} ({s.get('status_zh', '-')})\n"
+        f"Contract Base/Target: {float(s.get('contract_baseline_tco2e') or 0):,.1f} / {float(s.get('contract_target_tco2e') or 0):,.1f} tCO2e "
+        f"| Actual: {float(s.get('actual_cum_net_tco2e') or 0):,.1f} t | EAC: {float(s.get('eac_net_tco2e') or 0):,.1f} t (-{float(s.get('eac_reduction_vs_baseline_pct') or 0):.2f}%)"
+    )
+    print("-" * 102)
+    for pr in data.get("periods") or []:
+        print(
+            f"  {pr['period_label']:<6} {pr['period_date']:<9} | Prog {pr['actual_progress_pct']:>5.1f}% | "
+            f"Target {pr['earned_target_cum_tco2e']:>7.1f}t | Actual {pr['actual_cum_net_tco2e']:>7.1f}t | "
+            f"Var {pr['variance_vs_earned_tco2e']:>+6.1f}t | CPI {pr['cpi_carbon']:.3f} [{pr['status_zh']}]"
+        )
+    print("-" * 102)
+    print(f"Export Free 1-Page S-Curve Brief PDF / Live Excel / Word Monthly Report: {DEFAULT_BASE_URL}/?tab=scurve&demo=1#boq-scurve-card")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -648,6 +686,13 @@ def main(argv: list[str] | None = None) -> None:
     p_au.add_argument("--sector", default="水利工程", help="Preferred PCC sector")
     p_au.add_argument("--json", action="store_true")
 
+    p_sc = sub.add_parser("scurve", help="Track construction monthly valuation carbon S-Curve, CPI-C & EAC-CO2e")
+    p_sc.add_argument("--demo", action="store_true", help="Run built-in 6-period Taiwan pumping station monthly valuation S-Curve demo")
+    p_sc.add_argument("--csv", dest="csv_path", default="", help="Optional local period valuation CSV file")
+    p_sc.add_argument("--sector", default="水利工程", help="Preferred PCC sector for blank factor lookups")
+    p_sc.add_argument("--diesel-budget", type=float, default=None, help="Optional contract diesel budget (L)")
+    p_sc.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -679,6 +724,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_earthwork(args.archetype, args.csv_path, args.json, ep))
     if args.command == "audit":
         raise SystemExit(cmd_audit(args.archetype, args.csv_path, args.sector, args.json, ep))
+    if args.command == "scurve":
+        raise SystemExit(cmd_scurve(args.csv_path, args.demo, args.sector, args.diesel_budget, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return
