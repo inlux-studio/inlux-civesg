@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.7.1"
+    assert __version__ == "3.10.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -31,11 +31,54 @@ def test_cmd_lebr_mocked(capsys) -> None:
             "total_statutory_ntd": 98000,
         },
     }
-    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
-        rc = cli.cmd_lebr(6500, "280", "mix20", 0, 0, 5, 80, False, cli.DEFAULT_MCP_URL)
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)) as m_call:
+        rc = cli.cmd_lebr(6500, "280", "mix20", 0, 0, 5, 80, 310.0, False, cli.DEFAULT_MCP_URL)
     assert rc == 0
+    assert m_call.call_args[0][1]["epd_concrete_factor"] == 310.0
     out = capsys.readouterr().out
     assert "15.56%" in out and "NT$98,000" in out
+
+
+def test_cmd_ifc_offline_step_geometry_and_csv(tmp_path, capsys) -> None:
+    ifc_txt = """ISO-10303-21;
+HEADER;
+FILE_SCHEMA(('IFC4'));
+ENDSEC;
+DATA;
+#1=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);
+#2=IFCSIUNIT(*,.VOLUMEUNIT.,$,.CUBIC_METRE.);
+#3=IFCSIUNIT(*,.MASSUNIT.,.KILO.,.GRAM.);
+#4=IFCUNITASSIGNMENT((#1,#2,#3));
+#10=IFCCARTESIANPOINT((0.,0.,0.));
+#11=IFCDIRECTION((0.,0.,1.));
+#12=IFCDIRECTION((1.,0.,0.));
+#13=IFCAXIS2PLACEMENT3D(#10,#11,#12);
+#14=IFCAXIS2PLACEMENT2D(#10,$);
+#20=IFCMATERIAL('Concrete 280kgf/cm2');
+#21=IFCMATERIAL('SD420W Rebar');
+#30=IFCRECTANGLEPROFILEDEF(.AREA.,'Wall',#14,10000.,500.);
+#31=IFCEXTRUDEDAREASOLID(#30,#13,#11,4000.);
+#32=IFCSHAPEREPRESENTATION($,'Body','SweptSolid',(#31));
+#33=IFCPRODUCTDEFINITIONSHAPE($,$,(#32));
+#34=IFCWALL('w1',$,'RC Wall',$,$,$,#33,'W1');
+#35=IFCRELASSOCIATESMATERIAL('m1',$,$,$,(#34),#20);
+#40=IFCREINFORCINGBAR('r1',$,'Main Rebar',$,'REBAR',$,$,'R1',$,25.,$,$,$,$);
+#41=IFCRELASSOCIATESMATERIAL('m2',$,$,$,(#40),#21);
+#42=IFCQUANTITYWEIGHT('NetWeight',$,$,50000.,$);
+#43=IFCELEMENTQUANTITY('q1',$,'Qto',$,$,(#42));
+#44=IFCRELDEFINESBYPROPERTIES('p1',$,$,$,(#40),#43);
+ENDSEC;
+END-ISO-10303-21;
+"""
+    ifc_p = tmp_path / "mini.ifc"
+    csv_p = tmp_path / "out_boq.csv"
+    ifc_p.write_text(ifc_txt, encoding="utf-8")
+    rc = cli.cmd_ifc(str(ifc_p), str(csv_p), False)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "0331027003" in out and "20.000" in out and "0321060075" in out and "50.000" in out
+    csv_txt = csv_p.read_text(encoding="utf-8-sig")
+    assert "0331027003" in csv_txt and "0321060075" in csv_txt
 
 
 def test_forward_stdio_mocked(monkeypatch) -> None:

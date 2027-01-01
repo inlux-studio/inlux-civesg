@@ -14,7 +14,7 @@ DIST_DIR = CLI_DIR / "dist"
 PKG_NAME = "inlux_civesg"
 DIST_FILE_NAME = "inlux_civesg"
 DIST_NAME = "inlux-civesg"
-VERSION = "3.7.0"
+VERSION = "3.10.0"
 
 
 def _sha256_urlsafe(data: bytes) -> str:

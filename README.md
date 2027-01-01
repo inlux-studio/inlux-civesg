@@ -9,11 +9,11 @@
 
 > **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
 
-- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv`）**：https://civesg.sitepulsefoundry.com/
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ ISO 14067 EPD 覆寫 ＋ 1 頁高管簡報 PDF）**：https://civesg.sitepulsefoundry.com/
 - **2027/7/1 公有建築強制 LEBR 低蘊含碳前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
-- **免費審查樣本驗貨（直接下載 7 份無浮水印 `.xlsx` / `.docx` / `.odt` 實檔：PCCES＋LEBR＋2026 電氣）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **免費審查樣本驗貨（直接下載 9 份無浮水印原檔：PCCES＋LEBR＋2026 電氣＋Revit QTO CSV＋原生 IFC4 `.ifc`）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
-- **20 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
+- **24 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
 
 ---
@@ -37,13 +37,19 @@ civesg search "預拌混凝土 280" --sector 水利工程
 # 2. 精準查詢 PCCES 編碼＋自動列出官方同單位更低碳替代工項
 civesg code 0331027003
 
-# 3. 2027/7/1 公有建築強制 LEBR 減碳率 (CFR)、等級與台灣建築中心 TABC 評定費
-civesg lebr --tfa 6500 --strength 280 --admix mix20 --trees 80
+# 3. 100% 離線解析 Revit / ArchiCAD 原生 .ifc 3D 模型（支援 3D 幾何體積與門窗開孔扣除）並輸出 PCCES BOQ CSV
+civesg ifc building_structure.ifc --to-csv pcces_boq.csv
 
-# 4. 土方運距縮短（0.337 kgCO2e/m3*km）＋施工機具柴油（3.56 kgCO2e/L）減碳精算
+# 4. 查詢台灣 2027 供應商 ISO 14067 / EPD 低碳水泥與再生鋼筋參考係數
+civesg epd
+
+# 5. 2027/7/1 公有建築強制 LEBR 減碳率 (CFR)、等級與台灣建築中心 TABC 評定費（支援 --epd-concrete 實測覆寫）
+civesg lebr --tfa 6500 --strength 280 --admix mix20 --epd-concrete 310 --trees 80
+
+# 6. 土方運距縮短（0.337 kgCO2e/m3*km）＋施工機具柴油（3.56 kgCO2e/L）減碳精算
 civesg haul --m3 10000 --base-km 20 --opt-km 8 --base-diesel 5000 --opt-diesel 3500
 
-# 5. 2026-11-04 經濟部用戶用電設備裝置規則 7 項法定計算器
+# 7. 2026-11-04 經濟部用戶用電設備裝置規則 7 項法定計算器
 civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65,"starter_type":"vfd"}'
 civesg elec conduit_fill --params '{"wires":[[38,3],[14,1]],"conduit_type":"RSG"}'
 ```

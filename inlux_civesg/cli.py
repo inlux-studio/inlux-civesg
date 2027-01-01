@@ -3,6 +3,8 @@
 Commands:
   civesg search "預拌混凝土 280"         Search 14,841 official Taiwan PCC eid=9599 carbon factors (free)
   civesg code 0331027003                Exact PCCES code lookup + official lower-carbon replacements (free)
+  civesg ifc model.ifc --to-csv boq.csv Offline native .ifc 3D STEP geometry & QTO -> Taiwan PCCES BOQ (free)
+  civesg epd                            List Taiwan 2027 ISO 14067 / EPD reference presets (free)
   civesg lebr --tfa 6500 --admix mix20  2027-07-01 mandatory LEBR CFR reduction rate, grade & TABC fees (free)
   civesg haul --m3 10000 --base-km 20 --opt-km 8  Earthwork haul & site diesel carbon solver (free)
   civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65}'  MOEA 2026-11-04 electrical solvers (free)
@@ -11,15 +13,19 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .ifc_parser import parse_ifc_step_bytes
 
 DEFAULT_BASE_URL = "https://civesg.sitepulsefoundry.com"
 DEFAULT_MCP_URL = f"{DEFAULT_BASE_URL}/mcp"
@@ -131,6 +137,71 @@ def cmd_code(pcces_code: str, as_json: bool, mcp_url: str) -> int:
     return 0
 
 
+def cmd_ifc(ifc_path: str, to_csv: str, as_json: bool) -> int:
+    """100% offline native ISO-10303-21 .ifc STEP 3D geometry & QTO extractor -> Taiwan PCC eid=9599 BOQ."""
+    p = Path(ifc_path)
+    if not p.is_file():
+        print(f"File not found: {ifc_path}", file=sys.stderr)
+        return 1
+    try:
+        items, diag = parse_ifc_step_bytes(p.read_bytes())
+    except Exception as exc:
+        print(f"IFC parse error: {exc}", file=sys.stderr)
+        return 1
+
+    if to_csv:
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["工項編號", "工項名稱", "數量", "單位", "BIM元件數"])
+        for it in items:
+            w.writerow([it["pcces_code"], it["item_name"], it["quantity"], it["unit"], it.get("bim_element_count", 1)])
+        Path(to_csv).write_text("\ufeff" + buf.getvalue(), encoding="utf-8")
+
+    payload = {"ok": True, "file": str(p), "diagnostics": diag, "items": items}
+    if as_json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    print(
+        f"INLUX CivESG Offline IFC Parser — {p.name} "
+        f"[{diag['ifc_schema']} | {diag['ifc_length_unit']} | "
+        f"{diag['bim_elements_aggregated']} elements (3D geom={diag['ifc_geometry_fallback_count']}, "
+        f"QTO={diag['ifc_qto_property_count']}, voids={diag['ifc_openings_subtracted']}) -> {len(items)} PCCES items]"
+    )
+    print("-" * 102)
+    print(f"{'PCCES Code':<16} {'Qty':>12} {'Unit':<6} {'Elems':>6}  {'Item Name'}")
+    print("-" * 102)
+    for it in items:
+        print(
+            f"{(it['pcces_code'] or '(manual)'):<16} {float(it['quantity']):>12,.3f} "
+            f"{it['unit']:<6} {int(it.get('bim_element_count', 1)):>6}  {it['item_name']}"
+        )
+    print("-" * 102)
+    if to_csv:
+        print(f"Saved UTF-8 BOM PCCES BOQ CSV -> {to_csv}")
+    print(f"Upload .ifc or CSV for 5-format audit deliverables + 1-page Executive Brief PDF: {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
+def cmd_epd(as_json: bool, mcp_url: str) -> int:
+    base = mcp_url[:-4] if mcp_url.endswith("/mcp") else DEFAULT_BASE_URL
+    st, data = _http_json(f"{base}/api/carbon/epd-presets", method="GET")
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    presets = data.get("presets") or []
+    print(f"INLUX CivESG — Taiwan 2027 Supplier ISO 14067 / EPD Reference Presets ({len(presets)} presets)")
+    print("-" * 104)
+    for ep in presets:
+        print(
+            f"  * [{ep['id']}] {ep['label']}: {ep['suggested_factor_kgco2e']} kgCO2e/{ep['unit']} "
+            f"(vs PCC base {ep['pcc_baseline_factor']})"
+        )
+    print("-" * 104)
+    print(f"Apply row-level EPD overrides + export SUMIF Excel / DFKai-SB Word: {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
 def cmd_lebr(
     tfa: float,
     strength: str,
@@ -139,6 +210,7 @@ def cmd_lebr(
     rebar_ton: float,
     rebar_opt_pct: float,
     trees: int,
+    epd_concrete: float,
     as_json: bool,
     mcp_url: str,
 ) -> int:
@@ -147,6 +219,7 @@ def cmd_lebr(
         "concrete_strength": strength,
         "admixture_mode": admix,
         "concrete_m3": concrete_m3,
+        "epd_concrete_factor": epd_concrete,
         "rebar_ton": rebar_ton,
         "rebar_low_carbon_pct": rebar_opt_pct,
         "trees_count": trees,
@@ -271,11 +344,20 @@ def main(argv: list[str] | None = None) -> None:
     p_c.add_argument("pcces_code", help="Exact PCCES code (e.g. 0331027003, 0321060075)")
     p_c.add_argument("--json", action="store_true")
 
+    p_i = sub.add_parser("ifc", help="100% offline native ISO-10303-21 .ifc STEP 3D geometry & QTO -> Taiwan PCCES BOQ")
+    p_i.add_argument("ifc_file", help="Path to Revit / ArchiCAD / Tekla .ifc file")
+    p_i.add_argument("--to-csv", default="", help="Optional output path to save UTF-8 BOM PCCES BOQ CSV")
+    p_i.add_argument("--json", action="store_true")
+
+    p_epd = sub.add_parser("epd", help="List Taiwan 2027 supplier ISO 14067 / EPD reference presets")
+    p_epd.add_argument("--json", action="store_true")
+
     p_l = sub.add_parser("lebr", help="Pre-assess 2027-07-01 mandatory LEBR CFR reduction rate, grade & TABC fees")
     p_l.add_argument("--tfa", type=float, default=6500.0, help="Total floor area in m2")
     p_l.add_argument("--strength", default="280", choices=["210", "280", "350", "420"])
     p_l.add_argument("--admix", default="mix20", choices=["none", "mix20", "mix50"])
     p_l.add_argument("--concrete-m3", type=float, default=0.0)
+    p_l.add_argument("--epd-concrete", type=float, default=0.0, help="Optional supplier ISO 14067 / EPD concrete factor (kgCO2e/m3, e.g. 310)")
     p_l.add_argument("--rebar-ton", type=float, default=0.0)
     p_l.add_argument("--rebar-opt-pct", type=float, default=5.0)
     p_l.add_argument("--trees", type=int, default=80)
@@ -302,8 +384,12 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_search(args.query, args.sector, args.limit, args.include_zero, args.json, ep))
     if args.command == "code":
         raise SystemExit(cmd_code(args.pcces_code, args.json, ep))
+    if args.command == "ifc":
+        raise SystemExit(cmd_ifc(args.ifc_file, args.to_csv, args.json))
+    if args.command == "epd":
+        raise SystemExit(cmd_epd(args.json, ep))
     if args.command == "lebr":
-        raise SystemExit(cmd_lebr(args.tfa, args.strength, args.admix, args.concrete_m3, args.rebar_ton, args.rebar_opt_pct, args.trees, args.json, ep))
+        raise SystemExit(cmd_lebr(args.tfa, args.strength, args.admix, args.concrete_m3, args.rebar_ton, args.rebar_opt_pct, args.trees, args.epd_concrete, args.json, ep))
     if args.command == "haul":
         raise SystemExit(cmd_haul(args.m3, args.base_km, args.opt_km, args.base_diesel, args.opt_diesel, args.json, ep))
     if args.command == "elec":

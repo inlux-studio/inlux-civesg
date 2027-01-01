@@ -3,7 +3,7 @@
   "name": "com.sitepulsefoundry.civesg/inlux-civesg",
   "title": "INLUX CivESG — Taiwan PCC Carbon, LEBR 2027 & MOEA 2026 Electrical MCP",
   "description": "Taiwan PCC eid=9599 carbon factors (14,841), 2027 LEBR CFR & MOEA 2026 electrical MCP.",
-  "version": "3.7.1",
+  "version": "3.10.0",
   "websiteUrl": "https://civesg.sitepulsefoundry.com/",
   "repository": {
     "url": "https://github.com/inlux-studio/inlux-civesg",
@@ -19,7 +19,7 @@
     {
       "registryType": "pypi",
       "identifier": "inlux-civesg",
-      "version": "3.7.1",
+      "version": "3.10.0",
       "transport": {
         "type": "stdio"
       },
