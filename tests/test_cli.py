@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.15.0"
+    assert __version__ == "3.16.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -217,3 +217,40 @@ def test_cmd_green_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "84/100" in out and "優等示範級 (A)" in out and "131.70t" in out
+
+
+def test_cmd_earthwork_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "project_name": "2027 區域排水防洪改善示範工程",
+        "earthwork_haul_suggestions": {
+            "detected": True,
+            "summary_zh": "開挖 5,500.0 m³ − 回填 3,800.0 m³ = 淨餘土 1,700.0 m³ ＋ 預拌混凝土 2,110.0 m³",
+            "total_potential_reduction_tco2e": 14.588,
+            "suggested_haul_items": [
+                {
+                    "preset_id": "dump_truck_m3km",
+                    "label": "開挖淨餘土清運優化",
+                    "base_qty": 1700.0,
+                    "base_distance_km": 20.0,
+                    "opt_qty": 1700.0,
+                    "opt_distance_km": 8.0,
+                    "potential_reduction_tco2e": 6.875,
+                },
+                {
+                    "preset_id": "concrete_mixer_m3km",
+                    "label": "預拌混凝土就近廠區供料運距優化",
+                    "base_qty": 2110.0,
+                    "base_distance_km": 15.0,
+                    "opt_qty": 2110.0,
+                    "opt_distance_km": 8.0,
+                    "potential_reduction_tco2e": 7.713,
+                },
+            ],
+        },
+    }
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
+        rc = cli.cmd_earthwork("hydraulic", "", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "-14.588 tCO2e" in out and "dump_truck_m3km" in out and "concrete_mixer_m3km" in out

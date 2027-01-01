@@ -439,6 +439,37 @@ def cmd_green(archetype: str, csv_path: str, sector: str, as_json: bool, mcp_url
     return 0
 
 
+def cmd_earthwork(archetype: str, csv_path: str, as_json: bool, mcp_url: str) -> int:
+    """Auto-detect PCCES earthwork cut-fill net spoil, concrete mixer A4 haulage & equipment diesel opportunities."""
+    args: dict[str, Any] = {"archetype": archetype}
+    if csv_path:
+        p = Path(csv_path)
+        if not p.is_file():
+            print(f"File not found: {csv_path}", file=sys.stderr)
+            return 1
+        args["boq_csv"] = p.read_text(encoding="utf-8-sig")
+    st, data = _call_mcp_tool("detect_boq_earthwork_haul", args, mcp_url=mcp_url)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    ew = data.get("earthwork_haul_suggestions") or {}
+    print(
+        f"INLUX CivESG Auto Earthwork & A4 Haul Detector — {data.get('project_name', '')}\n"
+        f"Detected: {ew.get('summary_zh', '-')}\n"
+        f"Total Potential A4/A5 Reduction: -{ew.get('total_potential_reduction_tco2e', 0):,.3f} tCO2e"
+    )
+    print("-" * 96)
+    for row in ew.get("suggested_haul_items") or []:
+        print(
+            f"  [{row['preset_id']:<20}] {row['label']} | "
+            f"base={row['base_qty']:,.1f}@{row['base_distance_km']}km -> opt={row['opt_qty']:,.1f}@{row['opt_distance_km']}km | "
+            f"-{row['potential_reduction_tco2e']:,.3f} tCO2e"
+        )
+    print("-" * 96)
+    print(f"1-Click Apply to A4 Panel & Export PE Stamp ZIP Bundles: {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -569,6 +600,11 @@ def main(argv: list[str] | None = None) -> None:
     p_gr.add_argument("--sector", default="水利工程", help="Preferred PCC sector")
     p_gr.add_argument("--json", action="store_true")
 
+    p_ew = sub.add_parser("earthwork", help="Auto-detect BOQ excavation/backfill net spoil, concrete mixer A4 haulage & diesel opportunities")
+    p_ew.add_argument("--archetype", default="hydraulic", choices=["hydraulic", "road_ac", "rc_building", "sewer_culvert"])
+    p_ew.add_argument("--csv", dest="csv_path", default="", help="Optional local BOQ CSV file to scan")
+    p_ew.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -596,6 +632,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_portfolio(args.files, args.demo, args.eu_ets, args.fx, args.tw_fee, args.json, ep))
     if args.command == "green":
         raise SystemExit(cmd_green(args.archetype, args.csv_path, args.sector, args.json, ep))
+    if args.command == "earthwork":
+        raise SystemExit(cmd_earthwork(args.archetype, args.csv_path, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return

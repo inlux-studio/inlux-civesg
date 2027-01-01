@@ -9,11 +9,11 @@
 
 > **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
 
-- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 強化版電子領標文字層 `.pdf` ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 公共工程再生粒料與循環建材合規檢核 ＋ 1 鍵 9 檔技師簽證交件包 `.zip` ＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
-- **2027/7/1 公有建築強制 LEBR 低蘊含碳與 B-LCC / P-LCC 構件前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 強化版電子領標文字層 `.pdf` ＋ 標單土方運距／開挖棄土自動偵測 ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 公共工程再生粒料與循環建材合規檢核 ＋ 全三模組 1 鍵技師簽證交件包 `.zip`［PCCES 9 檔／LEBR 7 檔／電氣 7 檔］＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
+- **2027/7/1 公有建築強制 LEBR 低蘊含碳與 B-LCC / P-LCC 構件前評估試算器（含 1 鍵 7 檔送審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/lebr
 - **免費審查樣本驗貨（直接下載 16 份無浮水印原檔：PCCES＋技師簽證附錄 DOCX＋電子領標 PDF＋LEBR/B-LCC＋2026 電氣＋Revit IFC4＋1 頁組合 CBAM 原生 PDF）**：https://civesg.sitepulsefoundry.com/sample-deliverables
-- **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
-- **28 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
+- **2026-11-04 經濟部配電法定快算與預審專區（含 1 鍵 7 檔預審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/electrical
+- **29 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
 
 ---
@@ -68,6 +68,10 @@ civesg portfolio --demo --eu-ets 85 --tw-fee 300
 # 11. 公共工程循環建材／再生粒料 (RAP / MRC / CLSM) 與綠色採購合規檢核
 civesg green --archetype hydraulic
 civesg green --csv my_boq.csv --sector 水利工程
+
+# 12. 自動偵測 PCCES 標單土方開挖−回填淨餘土、預拌混凝土 A4 運距與施工機具柴油
+civesg earthwork --archetype hydraulic
+civesg earthwork --csv my_boq.csv
 ```
 
 ## 串接 Claude Desktop / Cursor / Windsurf / Antigravity（MCP）
@@ -97,7 +101,7 @@ civesg green --csv my_boq.csv --sector 水利工程
 }
 ```
 
-## 7 支確定性公開 MCP 工具
+## 9 支確定性公開 MCP 工具
 
 | MCP 工具 | 用途與官方依據 |
 |---|---|
@@ -108,6 +112,8 @@ civesg green --csv my_boq.csv --sector 水利工程
 | `run_tw_electrical_2026_calc` | 2026-11-04 經濟部裝置規則 7 大求解器（馬達分路、安培折減、40% 管徑、壓降、變壓器短路 Icu、APFC、發電機步進） |
 | `analyze_portfolio_cbam_rollup` | 多專案年度組合碳排彙整＋EU CBAM Annex I（CN 2523 水泥／CN 7214 鋼筋／CN 7216 結構鋼）與台灣碳費對照 |
 | `analyze_revision_timeline` | 多版次契約變更減碳歷程（V0→V1→V2→...→Vn）逐階 0 誤差五維歸因與工項生命週期軌跡 |
+| `audit_green_procurement_circularity` | 公共工程循環建材、再生粒料 (RAP / MRC / CLSM) 與綠色採購 5 大面向合規檢核 |
+| `detect_boq_earthwork_haul` | 標單自動偵測開挖−回填淨餘土、顯式棄土、預拌混凝土 A4 運距 (0.5222) 與施工機具柴油 (3.56) |
 
 ## 審查級完整交付檔案（Web 工作台）
 
