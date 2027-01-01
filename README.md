@@ -1,5 +1,8 @@
+<!-- mcp-name: com.sitepulsefoundry.civesg/inlux-civesg -->
+
 # INLUX CivESG (`inlux-civesg`) — 台灣 2027 公共工程減碳、LEBR 低蘊含碳建築 & 2026-11-04 配電法規 CLI ＋ MCP Server
 
+[![PyPI version](https://img.shields.io/pypi/v/inlux-civesg.svg)](https://pypi.org/project/inlux-civesg/)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-com.sitepulsefoundry.civesg%2Finlux--civesg-047857)](https://registry.modelcontextprotocol.io/v0/servers?search=inlux-civesg)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F172A.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Pure%20Python)-blue.svg)](pyproject.toml)
@@ -8,7 +11,7 @@
 
 - **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv`）**：https://civesg.sitepulsefoundry.com/
 - **2027/7/1 公有建築強制 LEBR 低蘊含碳前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
-- **免費審查樣本驗貨（活公式 SUMIF Excel ＋ 標楷體 Word/ODT ＋ A4 SVG）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **免費審查樣本驗貨（直接下載 7 份無浮水印 `.xlsx` / `.docx` / `.odt` 實檔：PCCES＋LEBR＋2026 電氣）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
 - **20 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
@@ -18,8 +21,11 @@
 ## 安裝方式（Zero Dependencies, Python 3.10+）
 
 ```bash
-# 從 GitHub Release 直接安裝（純標準庫、零相依）
-pip install https://github.com/inlux-studio/inlux-civesg/releases/download/v3.7.0/inlux_civesg-3.7.0-py3-none-any.whl
+# 從 PyPI 安裝（純標準庫、零相依）
+pip install inlux-civesg
+
+# 或透過 uvx 免安裝直接執行 Stdio MCP 橋接
+uvx --from inlux-civesg civesg-mcp
 ```
 
 ## 快速上手 CLI
