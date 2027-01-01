@@ -80,6 +80,10 @@ civesg audit --csv my_boq.csv --sector 水利工程
 # 14. 施工階段月報／估驗計價碳排累計 S-Curve 追蹤（CPI-C 執行績效與 EAC 完工碳排預測）
 civesg scurve --demo
 civesg scurve --csv progress_periods.csv --sector 水利工程
+
+# 15. PCCES 標單 EC3 等級資料品質指數 (DQI) 與單價分析 (UPA) 展開品質健檢
+civesg dqi --archetype xml_upa
+civesg dqi --csv my_boq.csv --sector 水利工程
 ```
 
 ## 串接 Claude Desktop / Cursor / Windsurf / Antigravity（MCP）
@@ -109,7 +113,7 @@ civesg scurve --csv progress_periods.csv --sector 水利工程
 }
 ```
 
-## 10 支確定性公開 MCP 工具
+## 12 支確定性公開 MCP 工具
 
 | MCP 工具 | 用途與官方依據 |
 |---|---|
@@ -123,6 +127,8 @@ civesg scurve --csv progress_periods.csv --sector 水利工程
 | `audit_green_procurement_circularity` | 公共工程循環建材、再生粒料 (RAP / MRC / CLSM) 與綠色採購 5 大面向合規檢核 |
 | `detect_boq_earthwork_haul` | 標單自動偵測開挖−回填淨餘土、顯式棄土、預拌混凝土 A4 運距 (0.5222) 與施工機具柴油 (3.56) |
 | `evaluate_pcc_carbon_self_audit` | 工程會 2027 公共工程碳排自評檢核表（規劃設計 65 分＋施工管理 35 分，8 大指標＋標單預算影響比與每百萬元碳排強度） |
+| `track_construction_carbon_scurve` | 施工階段月報／估驗計價碳排累計 S-Curve 追蹤（核定減碳目標 vs 累計實做碳排、CPI-C 執行績效與 EAC 完工碳排預測） |
+| `audit_pcces_data_quality` | PCCES 標單 EC3 等級資料品質指數（DQI 0–100）、三格式單價分析展開（XML / Excel Format A/B/C）覆蓋率與零雙計資源統計表交叉稽核 |
 
 ## 審查級完整交付檔案（Web 工作台）
 

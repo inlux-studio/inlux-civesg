@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "4.0.0"
+    assert __version__ == "4.1.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
