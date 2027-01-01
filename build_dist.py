@@ -14,7 +14,9 @@ DIST_DIR = CLI_DIR / "dist"
 PKG_NAME = "inlux_civesg"
 DIST_FILE_NAME = "inlux_civesg"
 DIST_NAME = "inlux-civesg"
-VERSION = "3.11.0"
+import re as _re
+_m_ver = _re.search(r'__version__\s*=\s*"([^"]+)"', (CLI_DIR / PKG_NAME / "__init__.py").read_text(encoding="utf-8"))
+VERSION = _m_ver.group(1) if _m_ver else "3.13.0"
 
 
 def _sha256_urlsafe(data: bytes) -> str:

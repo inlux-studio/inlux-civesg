@@ -9,6 +9,7 @@ Commands:
   civesg haul --m3 10000 --base-km 20 --opt-km 8  Earthwork haul & site diesel carbon solver (free)
   civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65}'  MOEA 2026-11-04 electrical solvers (free)
   civesg diff before.civesg.json after.civesg.json  Two-project change-order carbon variance attribution (free)
+  civesg portfolio --demo | proj1.civesg.json proj2.civesg.json  Multi-project rollup & EU CBAM cement/steel crosswalk (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
 from __future__ import annotations
@@ -306,6 +307,58 @@ def cmd_diff(before_path: str, after_path: str, use_demo: bool, scenario: str, a
     return 0
 
 
+def cmd_portfolio(
+    snapshot_paths: list[str],
+    use_demo: bool,
+    eu_ets: float,
+    fx: float,
+    tw_fee: float,
+    as_json: bool,
+    mcp_url: str,
+) -> int:
+    """Aggregate multiple .civesg.json project snapshots + EU CBAM Cement/Steel exposure."""
+    base = mcp_url[:-4] if mcp_url.endswith("/mcp") else DEFAULT_BASE_URL
+    if use_demo or not snapshot_paths:
+        payload: dict[str, Any] = {
+            "use_demo": True,
+            "eu_ets_eur_per_tco2e": eu_ets,
+            "eur_to_twd": fx,
+            "tw_carbon_fee_ntd_per_tco2e": tw_fee,
+        }
+    else:
+        snaps: list[dict[str, Any]] = []
+        for sp in snapshot_paths:
+            p = Path(sp)
+            if not p.is_file():
+                print(f"File not found: {sp}", file=sys.stderr)
+                return 1
+            snaps.append(json.loads(p.read_text(encoding="utf-8-sig")))
+        payload = {
+            "use_demo": False,
+            "snapshots": snaps,
+            "eu_ets_eur_per_tco2e": eu_ets,
+            "eur_to_twd": fx,
+            "tw_carbon_fee_ntd_per_tco2e": tw_fee,
+        }
+    st, data = _http_json(f"{base}/api/carbon/portfolio/rollup", method="POST", payload=payload)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    res = data.get("result") or data
+    s = res["summary"]
+    cs = res["cbam_crosswalk"]["summary"]
+    print(f"INLUX CivESG Contractor Portfolio Rollup & EU CBAM Crosswalk ({s['project_count']} projects)")
+    print("-" * 96)
+    print(f"  Baseline Total : {s['total_baseline_tco2e']:,.2f} tCO2e | Low-Carbon Net : {s['total_low_carbon_net_tco2e']:,.2f} tCO2e")
+    print(f"  Net Reduction  : -{s['total_net_reduction_tco2e']:,.2f} tCO2e (-{s['weighted_reduction_pct']:.2f}%) | LCC Delta: NT${s['total_lcc_cost_delta_ntd']:+,}")
+    print(f"  CBAM Covered   : {cs['covered_mass_t']:,.1f} T cement/steel ({cs['covered_share_of_portfolio_pct']:.1f}% of baseline)")
+    print(f"  TW Carbon Fee  : NT${cs['tw_carbon_fee_opt_ntd']:,} (saves NT${cs['tw_carbon_fee_saved_ntd']:,}/yr at NT${tw_fee:g}/t)")
+    print(f"  EU CBAM Net    : EUR {cs['cbam_net_after_tw_eur_opt']:,.1f} / NT${cs['cbam_net_after_tw_twd_opt']:,} (after Art. 9 TW fee credit)")
+    print("-" * 96)
+    print(f"Export 3-Sheet Live-Formula Excel (.xlsx) & Executive Portfolio PDF (.pdf): {DEFAULT_BASE_URL}/?tab=boq#boq-portfolio-card")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -416,6 +469,14 @@ def main(argv: list[str] | None = None) -> None:
     p_df.add_argument("--scenario", default="baseline", choices=["baseline", "low_carbon"])
     p_df.add_argument("--json", action="store_true")
 
+    p_pf = sub.add_parser("portfolio", help="Aggregate multiple .civesg.json projects + EU CBAM cement/steel crosswalk")
+    p_pf.add_argument("files", nargs="*", help="One or more .civesg.json project snapshot files")
+    p_pf.add_argument("--demo", action="store_true", help="Run built-in 4-project Taiwan contractor portfolio demo")
+    p_pf.add_argument("--eu-ets", type=float, default=85.0, help="EU ETS reference price EUR/tCO2e (default 85)")
+    p_pf.add_argument("--fx", type=float, default=35.0, help="EUR/TWD exchange rate (default 35)")
+    p_pf.add_argument("--tw-fee", type=float, default=300.0, help="Taiwan carbon fee NT$/tCO2e (default 300)")
+    p_pf.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -437,6 +498,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_elec(args.calc_type, args.params, ep))
     if args.command == "diff":
         raise SystemExit(cmd_diff(args.before_file, args.after_file, args.demo, args.scenario, args.json, ep))
+    if args.command == "portfolio":
+        raise SystemExit(cmd_portfolio(args.files, args.demo, args.eu_ets, args.fx, args.tw_fee, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return

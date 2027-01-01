@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.12.0"
+    assert __version__ == "3.13.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -124,3 +124,35 @@ def test_cmd_diff_demo_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "-80.000" in out and "Material=-110.000t" in out
+
+
+def test_cmd_portfolio_demo_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "result": {
+            "portfolio_name": "2027 組合示範",
+            "summary": {
+                "project_count": 4,
+                "total_baseline_tco2e": 5200.0,
+                "total_low_carbon_net_tco2e": 4300.0,
+                "total_net_reduction_tco2e": 900.0,
+                "weighted_reduction_pct": 17.31,
+                "total_lcc_cost_delta_ntd": -850000,
+            },
+            "cbam_crosswalk": {
+                "summary": {
+                    "covered_mass_t": 3400.0,
+                    "covered_share_of_portfolio_pct": 76.5,
+                    "tw_carbon_fee_opt_ntd": 980000,
+                    "tw_carbon_fee_saved_ntd": 180000,
+                    "cbam_net_after_tw_eur_opt": 240000.0,
+                    "cbam_net_after_tw_twd_opt": 8400000,
+                }
+            },
+        },
+    }
+    with mock.patch.object(cli, "_http_json", return_value=(200, fake)):
+        rc = cli.cmd_portfolio([], True, 85.0, 35.0, 300.0, False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "4 projects" in out and "-17.31%" in out and "NT$980,000" in out
