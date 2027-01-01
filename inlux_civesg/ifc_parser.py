@@ -57,7 +57,7 @@ _X4_RE = re.compile(r"\\X4\\([0-9A-Fa-f]+)\\X0\\")
 _X1_RE = re.compile(r"\\X\\([0-9A-Fa-f]{2})")
 _S_RE = re.compile(r"\\S\\(.)")
 _REF_RE = re.compile(r"^#(\d+)$")
-_CARTESIAN_PT_RE = re.compile(r"\(\s*([^)]+)\s*\)")
+_CARTESIAN_PT_RE = re.compile(r"\(\s*([^()]+)\s*\)")
 
 _SI_PREFIX_SCALE: dict[str, float] = {
     "EXA": 1e18,
@@ -743,8 +743,114 @@ class _IfcStepDocument:
             return max(0.0, outer - voids)
         return 0.0
 
+    @staticmethod
+    def _signed_tetra_vol_tri(
+        p0: tuple[float, ...], p1: tuple[float, ...], p2: tuple[float, ...]
+    ) -> float:
+        """封閉 3D 網格單一三角形之有號四面體體積 (p0 · (p1 × p2)) / 6。"""
+        if len(p0) < 3 or len(p1) < 3 or len(p2) < 3:
+            return 0.0
+        cx = p1[1] * p2[2] - p1[2] * p2[1]
+        cy = p1[2] * p2[0] - p1[0] * p2[2]
+        cz = p1[0] * p2[1] - p1[1] * p2[0]
+        return (p0[0] * cx + p0[1] * cy + p0[2] * cz) / 6.0
+
+    def _point_list_3d(self, plist_ref: int | None) -> list[tuple[float, float, float]]:
+        ent = self.get_entity(plist_ref)
+        if not ent or ent[0] != "IFCCARTESIANPOINTLIST3D" or not ent[1]:
+            return []
+        pts: list[tuple[float, float, float]] = []
+        for m in _CARTESIAN_PT_RE.finditer(ent[1][0]):
+            parts = m.group(1).split(",")
+            if len(parts) >= 3:
+                try:
+                    pts.append((float(parts[0]), float(parts[1]), float(parts[2])))
+                except ValueError:
+                    pass
+        return pts
+
+    def _closed_shell_volume_raw(self, shell_ref: int | None) -> float:
+        """計算 IFCCLOSEDSHELL / IFCOPENSHELL 封閉多面體（B-Rep）體積（專案長度單位³）。"""
+        ent = self.get_entity(shell_ref)
+        if not ent or ent[0] not in ("IFCCLOSEDSHELL", "IFCOPENSHELL") or not ent[1]:
+            return 0.0
+        vol6 = 0.0
+        for fref in _parse_ref_list(ent[1][0]):
+            fent = self.get_entity(fref)
+            if not fent or fent[0] != "IFCFACE" or not fent[1]:
+                continue
+            for bref in _parse_ref_list(fent[1][0]):
+                bent = self.get_entity(bref)
+                if not bent or bent[0] not in ("IFCFACEOUTERBOUND", "IFCFACEBOUND") or len(bent[1]) < 1:
+                    continue
+                orient = True if (len(bent[1]) < 2 or _parse_enum(bent[1][1]) != "F") else False
+                loop_ent = self.get_entity(_parse_ref(bent[1][0]))
+                if not loop_ent or loop_ent[0] != "IFCPOLYLOOP" or not loop_ent[1]:
+                    continue
+                pts: list[tuple[float, ...]] = []
+                for pr in _parse_ref_list(loop_ent[1][0]):
+                    c = self._get_point_coords(pr)
+                    if c is not None and len(c) >= 3:
+                        pts.append(c)
+                if len(pts) < 3:
+                    continue
+                if not orient:
+                    pts.reverse()
+                p0 = pts[0]
+                for i in range(1, len(pts) - 1):
+                    vol6 += self._signed_tetra_vol_tri(p0, pts[i], pts[i + 1])
+        return abs(vol6)
+
+    def _triangulated_faceset_volume_raw(self, gargs: list[str]) -> float:
+        """計算 IFC4 IFCTRIANGULATEDFACESET 封閉三角網格體積（Revit/ArchiCAD 複雜構件常用）。"""
+        if len(gargs) < 4:
+            return 0.0
+        pts = self._point_list_3d(_parse_ref(gargs[0]))
+        if len(pts) < 4:
+            return 0.0
+        vol = 0.0
+        for m in _CARTESIAN_PT_RE.finditer(gargs[3]):
+            parts = m.group(1).split(",")
+            if len(parts) >= 3:
+                try:
+                    i0, i1, i2 = int(parts[0]) - 1, int(parts[1]) - 1, int(parts[2]) - 1
+                    if 0 <= i0 < len(pts) and 0 <= i1 < len(pts) and 0 <= i2 < len(pts):
+                        vol += self._signed_tetra_vol_tri(pts[i0], pts[i1], pts[i2])
+                except ValueError:
+                    continue
+        return abs(vol)
+
+    def _polygonal_faceset_volume_raw(self, gargs: list[str]) -> float:
+        """計算 IFC4 IFCPOLYGONALFACESET 多邊形封閉網格體積。"""
+        if len(gargs) < 3:
+            return 0.0
+        pts = self._point_list_3d(_parse_ref(gargs[0]))
+        if len(pts) < 4:
+            return 0.0
+        vol = 0.0
+        for fref in _parse_ref_list(gargs[2]):
+            fent = self.get_entity(fref)
+            if not fent or fent[0] not in ("IFCINDEXEDPOLYGONALFACE", "IFCINDEXEDPOLYGONALFACEWITHVOIDS") or not fent[1]:
+                continue
+            m = _CARTESIAN_PT_RE.search(fent[1][0])
+            if not m:
+                continue
+            idxs: list[int] = []
+            for s in m.group(1).split(","):
+                try:
+                    ix = int(s.strip()) - 1
+                    if 0 <= ix < len(pts):
+                        idxs.append(ix)
+                except ValueError:
+                    pass
+            if len(idxs) >= 3:
+                p0 = pts[idxs[0]]
+                for k in range(1, len(idxs) - 1):
+                    vol += self._signed_tetra_vol_tri(p0, pts[idxs[k]], pts[idxs[k + 1]])
+        return abs(vol)
+
     def _geom_item_volume_area(self, item_ref: int | None, depth: int = 0) -> tuple[float, float]:
-        """從單一 STEP 幾何實體計算 (volume_m3, footprint_area_m2)。"""
+        """從單一 STEP 幾何實體計算 (volume_m3, footprint_area_m2)，支援擠出體、掃掠管、B-Rep 與三角/多邊形網格。"""
         if item_ref is None or depth > 6:
             return 0.0, 0.0
         ent = self.get_entity(item_ref)
@@ -759,6 +865,19 @@ class _IfcStepDocument:
             area_raw = self._profile_area_raw(_parse_ref(gargs[0]))
             ext_depth = abs(_parse_float(gargs[3]) or 0.0)
             return area_raw * ext_depth * s3, area_raw * s2
+        if gtype == "IFCFACETEDBREP" and gargs:
+            return self._closed_shell_volume_raw(_parse_ref(gargs[0])) * s3, 0.0
+        if gtype == "IFCFACETEDBREPWITHVOIDS" and len(gargs) >= 2:
+            outer_v = self._closed_shell_volume_raw(_parse_ref(gargs[0]))
+            void_v = sum(self._closed_shell_volume_raw(vr) for vr in _parse_ref_list(gargs[1]))
+            return max(0.0, outer_v - void_v) * s3, 0.0
+        if gtype == "IFCTRIANGULATEDFACESET":
+            return self._triangulated_faceset_volume_raw(gargs) * s3, 0.0
+        if gtype == "IFCPOLYGONALFACESET":
+            return self._polygonal_faceset_volume_raw(gargs) * s3, 0.0
+        if gtype == "IFCSHELLBASEDSURFACEMODEL" and gargs:
+            v_sum = sum(self._closed_shell_volume_raw(sr) for sr in _parse_ref_list(gargs[0]))
+            return v_sum * s3, 0.0
         if gtype == "IFCSWEPTDISKSOLID" and len(gargs) >= 2:
             curve_pts = self._curve_points(_parse_ref(gargs[0]))
             r = _parse_float(gargs[1]) or 0.0
@@ -854,6 +973,7 @@ def parse_ifc_step_bytes(
     geom_fallback_cnt = 0
     openings_subtracted = 0
     parsed_elements = 0
+    unparsed_elements: list[str] = []
 
     for eid, (etype, _) in doc.entities.items():
         if etype not in SUPPORTED_BUILDING_CLASSES:
@@ -986,6 +1106,7 @@ def parse_ifc_step_bytes(
                 geom_fallback_cnt += 1
 
         if qty is None or qty <= 0:
+            unparsed_elements.append(f"{cls_label}:{e_name or type_name or ('#' + str(eid))}")
             continue
 
         pcc_code, disp_name = mapper(combined_text, unit)
@@ -1029,6 +1150,8 @@ def parse_ifc_step_bytes(
         "ifc_qto_property_count": qto_prop_cnt,
         "ifc_geometry_fallback_count": geom_fallback_cnt,
         "ifc_openings_subtracted": openings_subtracted,
+        "ifc_unparsed_elements_count": len(unparsed_elements),
+        "ifc_unparsed_sample": unparsed_elements[:10],
         "ifc_class_breakdown": class_counts,
         "skipped_summary_rows": 0,
         "skipped_invalid_qty_rows": 0,
