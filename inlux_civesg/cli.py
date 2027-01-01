@@ -8,6 +8,7 @@ Commands:
   civesg lebr --tfa 6500 --admix mix20  2027-07-01 mandatory LEBR CFR reduction rate, grade & TABC fees (free)
   civesg haul --m3 10000 --base-km 20 --opt-km 8  Earthwork haul & site diesel carbon solver (free)
   civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65}'  MOEA 2026-11-04 electrical solvers (free)
+  civesg diff before.civesg.json after.civesg.json  Two-project change-order carbon variance attribution (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
 from __future__ import annotations
@@ -272,6 +273,39 @@ def cmd_elec(calc_type: str, params_json: str, mcp_url: str) -> int:
     return 0 if st == 200 else 1
 
 
+def cmd_diff(before_path: str, after_path: str, use_demo: bool, scenario: str, as_json: bool, mcp_url: str) -> int:
+    """Compare two .civesg.json snapshots for deterministic change-order carbon variance attribution."""
+    base = mcp_url[:-4] if mcp_url.endswith("/mcp") else DEFAULT_BASE_URL
+    if use_demo:
+        payload: dict[str, Any] = {"use_demo": True, "scenario": scenario}
+    else:
+        pb, pa = Path(before_path), Path(after_path)
+        if not pb.is_file() or not pa.is_file():
+            print("Provide two valid .civesg.json files (or pass --demo)", file=sys.stderr)
+            return 1
+        payload = {
+            "use_demo": False,
+            "scenario": scenario,
+            "before_snapshot": json.loads(pb.read_text(encoding="utf-8-sig")),
+            "after_snapshot": json.loads(pa.read_text(encoding="utf-8-sig")),
+        }
+    st, data = _http_json(f"{base}/api/carbon/compare-projects", method="POST", payload=payload)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    res = data.get("result") or data
+    bf, af, att = res["before"], res["after"], res["attribution"]
+    print(f"INLUX CivESG Change-Order Carbon Variance — {res.get('comparison_title', '')}")
+    print("-" * 92)
+    print(f"  Before : {bf['net_emission_tco2e']:,.3f} tCO2e ({bf['project_name']})")
+    print(f"  After  : {af['net_emission_tco2e']:,.3f} tCO2e ({af['project_name']})")
+    print(f"  Delta  : {res['delta_net_tco2e']:+,.3f} tCO2e ({res['delta_net_pct']:+.2f}%) | Reconciled: {att['reconciled_total_tco2e']:+,.3f} t")
+    print(f"  Attr   : Qty={att['qty_effect_tco2e']:+,.3f}t | Material={att['factor_effect_tco2e']:+,.3f}t | Add={att['added_effect_tco2e']:+,.3f}t | Del={att['removed_effect_tco2e']:+,.3f}t | Haul={att['haul_fuel_delta_tco2e']:+,.3f}t")
+    print("-" * 92)
+    print(f"Export Change-Order Diff Excel (.xlsx) / Word (.docx) / Native PDF (.pdf): {DEFAULT_BASE_URL}/?tab=boq#boq-change-order-card")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -375,6 +409,13 @@ def main(argv: list[str] | None = None) -> None:
     p_e.add_argument("calc_type", choices=list(ELECTRICAL_CALCS))
     p_e.add_argument("--params", required=True, help="JSON parameter object")
 
+    p_df = sub.add_parser("diff", help="Compare two .civesg.json snapshots for change-order carbon variance attribution")
+    p_df.add_argument("before_file", nargs="?", default="", help="Before (original contract) .civesg.json")
+    p_df.add_argument("after_file", nargs="?", default="", help="After (change-order) .civesg.json")
+    p_df.add_argument("--demo", action="store_true", help="Run built-in Taiwan change-order demo")
+    p_df.add_argument("--scenario", default="baseline", choices=["baseline", "low_carbon"])
+    p_df.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -394,6 +435,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_haul(args.m3, args.base_km, args.opt_km, args.base_diesel, args.opt_diesel, args.json, ep))
     if args.command == "elec":
         raise SystemExit(cmd_elec(args.calc_type, args.params, ep))
+    if args.command == "diff":
+        raise SystemExit(cmd_diff(args.before_file, args.after_file, args.demo, args.scenario, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return

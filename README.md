@@ -9,9 +9,9 @@
 
 > **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
 
-- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ ISO 14067 EPD 覆寫 ＋ 1 頁高管簡報 PDF）**：https://civesg.sitepulsefoundry.com/
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 變更設計差異對照 ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
 - **2027/7/1 公有建築強制 LEBR 低蘊含碳前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
-- **免費審查樣本驗貨（直接下載 9 份無浮水印原檔：PCCES＋LEBR＋2026 電氣＋Revit QTO CSV＋原生 IFC4 `.ifc`）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **免費審查樣本驗貨（直接下載 10 份無浮水印原檔：PCCES＋原生 1 頁 PDF＋LEBR＋2026 電氣＋Revit QTO CSV＋原生 IFC4 `.ifc`）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
 - **24 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
@@ -52,6 +52,10 @@ civesg haul --m3 10000 --base-km 20 --opt-km 8 --base-diesel 5000 --opt-diesel 3
 # 7. 2026-11-04 經濟部用戶用電設備裝置規則 7 項法定計算器
 civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65,"starter_type":"vfd"}'
 civesg elec conduit_fill --params '{"wires":[[38,3],[14,1]],"conduit_type":"RSG"}'
+
+# 8. 變更設計／雙專案 (.civesg.json) 碳排差異與恆等歸因拆解（ΔQ / ΔEF / 新增 / 刪減 / 運距）
+civesg diff orig_contract.civesg.json change_order_1.civesg.json
+civesg diff --demo
 ```
 
 ## 串接 Claude Desktop / Cursor / Windsurf / Antigravity（MCP）

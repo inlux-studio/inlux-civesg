@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.11.0"
+    assert __version__ == "3.12.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -98,3 +98,29 @@ def test_forward_stdio_mocked(monkeypatch) -> None:
         cli.forward_stdio(cli.DEFAULT_MCP_URL)
     parsed = json.loads(buf.getvalue().strip())
     assert parsed["id"] == 7 and parsed["result"] == {}
+
+
+def test_cmd_diff_demo_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "result": {
+            "comparison_title": "第1次變更設計測試",
+            "before": {"project_name": "原核定", "net_emission_tco2e": 1000.0},
+            "after": {"project_name": "變更1", "net_emission_tco2e": 920.0},
+            "delta_net_tco2e": -80.0,
+            "delta_net_pct": -8.0,
+            "attribution": {
+                "qty_effect_tco2e": 50.0,
+                "factor_effect_tco2e": -110.0,
+                "added_effect_tco2e": -10.0,
+                "removed_effect_tco2e": 0.0,
+                "haul_fuel_delta_tco2e": -10.0,
+                "reconciled_total_tco2e": -80.0,
+            },
+        },
+    }
+    with mock.patch.object(cli, "_http_json", return_value=(200, fake)):
+        rc = cli.cmd_diff("", "", True, "baseline", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "-80.000" in out and "Material=-110.000t" in out
