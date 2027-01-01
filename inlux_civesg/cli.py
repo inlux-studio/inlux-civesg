@@ -12,6 +12,7 @@ Commands:
   civesg timeline --demo | v0.json v1.json v2.json  Multi-revision lifecycle trajectory V0->Vn (free)
   civesg portfolio --demo | proj1.civesg.json proj2.civesg.json  Multi-project rollup & EU CBAM cement/steel crosswalk (free)
   civesg green [--archetype hydraulic|road_ac|rc_building|sewer_culvert | --csv boq.csv]  Taiwan Circular Economy & Recycled Aggregates Green Procurement audit (free)
+  civesg audit [--archetype hydraulic|road_ac|rc_building|sewer_culvert | --csv boq.csv]  PCC 2027 8-point design/construction carbon self-audit & BOQ budget LCC (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
 from __future__ import annotations
@@ -470,6 +471,42 @@ def cmd_earthwork(archetype: str, csv_path: str, as_json: bool, mcp_url: str) ->
     return 0
 
 
+def cmd_audit(archetype: str, csv_path: str, sector: str, as_json: bool, mcp_url: str) -> int:
+    """Run Taiwan PCC 2027 8-point Design/Construction Carbon Self-Audit + BOQ Unit-Price Budget LCC."""
+    args: dict[str, Any] = {"archetype": archetype, "sector_preference": sector}
+    if csv_path:
+        p = Path(csv_path)
+        if not p.is_file():
+            print(f"File not found: {csv_path}", file=sys.stderr)
+            return 1
+        args["boq_csv"] = p.read_text(encoding="utf-8-sig")
+    st, data = _call_mcp_tool("evaluate_pcc_carbon_self_audit", args, mcp_url=mcp_url)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    sa = data.get("pcc_self_audit") or {}
+    lcc = data.get("lcc_budget_summary") or {}
+    print(
+        f"INLUX CivESG PCC 2027 Carbon Self-Audit — {data.get('project_name', '')}\n"
+        f"Score: {sa.get('score_0_100', 0)}/100 ({sa.get('grade_zh', '-')}) | "
+        f"Design {sa.get('design_stage_score', 0)}/{sa.get('design_stage_max', 65)} | "
+        f"Construction {sa.get('construction_stage_score', 0)}/{sa.get('construction_stage_max', 35)} | "
+        f"Net Reduction: -{data.get('net_reduction_pct', 0)}%"
+    )
+    if int(lcc.get("boq_contract_budget_ntd") or 0) > 0:
+        print(
+            f"BOQ Budget: NT${int(lcc['boq_contract_budget_ntd']):,} | "
+            f"Budget Impact: {float(lcc.get('budget_impact_pct') or 0.0):+.2f}% | "
+            f"Carbon Intensity: {lcc.get('baseline_carbon_intensity_per_m_ntd')} -> {lcc.get('low_carbon_intensity_per_m_ntd')} t/M-NTD"
+        )
+    print("-" * 102)
+    for ck in sa.get("checks") or []:
+        print(f"  [{ck['id']} | {ck['status']:<4} | {ck['points']:>2}/{ck['max_points']:<2}] {ck['title']} -> {ck['actual']}")
+    print("-" * 102)
+    print(f"Export 1-Click 9-File PE Stamp Bundle (.zip) + Dual-Track LEBR: {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -605,6 +642,12 @@ def main(argv: list[str] | None = None) -> None:
     p_ew.add_argument("--csv", dest="csv_path", default="", help="Optional local BOQ CSV file to scan")
     p_ew.add_argument("--json", action="store_true")
 
+    p_au = sub.add_parser("audit", help="Run Taiwan PCC 2027 8-point design/construction carbon self-audit & BOQ unit-price LCC")
+    p_au.add_argument("--archetype", default="hydraulic", choices=["hydraulic", "road_ac", "rc_building", "sewer_culvert"])
+    p_au.add_argument("--csv", dest="csv_path", default="", help="Optional local BOQ CSV file to audit")
+    p_au.add_argument("--sector", default="水利工程", help="Preferred PCC sector")
+    p_au.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -634,6 +677,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_green(args.archetype, args.csv_path, args.sector, args.json, ep))
     if args.command == "earthwork":
         raise SystemExit(cmd_earthwork(args.archetype, args.csv_path, args.json, ep))
+    if args.command == "audit":
+        raise SystemExit(cmd_audit(args.archetype, args.csv_path, args.sector, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return

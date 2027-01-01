@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.sitepulsefoundry.civesg/inlux-civesg",
   "title": "INLUX CivESG — Taiwan PCC Carbon, LEBR 2027 & MOEA 2026 Electrical MCP",
-  "description": "Taiwan PCC eid=9599 carbon factors (14,841), Tender PDF BOQ v2, Auto Earthwork A4 Haul, Green Procurement Audit, All-Module PE Bundles & MOEA 2026 MCP.",
-  "version": "3.17.0",
+  "description": "Taiwan PCC eid=9599 carbon factors (14,841), 2027 8-Point Carbon Self-Audit, PCCES->LEBR Dual-Track, BOQ Unit-Price LCC, Tender PDF BOQ v2, All-Module PE Bundles & MOEA 2026 MCP.",
+  "version": "3.18.0",
   "websiteUrl": "https://civesg.sitepulsefoundry.com/",
   "repository": {
     "url": "https://github.com/inlux-studio/inlux-civesg",
@@ -19,7 +19,7 @@
     {
       "registryType": "pypi",
       "identifier": "inlux-civesg",
-      "version": "3.17.0",
+      "version": "3.18.0",
       "transport": {
         "type": "stdio"
       },

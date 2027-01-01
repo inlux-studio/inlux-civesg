@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.17.0"
+    assert __version__ == "3.18.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -254,3 +254,34 @@ def test_cmd_earthwork_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "-14.588 tCO2e" in out and "dump_truck_m3km" in out and "concrete_mixer_m3km" in out
+
+
+def test_cmd_audit_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "project_name": "2027 區域排水防洪改善與抽水站改建示範工程",
+        "net_reduction_pct": 19.54,
+        "lcc_budget_summary": {
+            "boq_contract_budget_ntd": 20338500,
+            "budget_impact_pct": -0.635,
+            "baseline_carbon_intensity_per_m_ntd": 57.74,
+            "low_carbon_intensity_per_m_ntd": 46.75,
+        },
+        "pcc_self_audit": {
+            "score_0_100": 95,
+            "design_stage_score": 65,
+            "design_stage_max": 65,
+            "construction_stage_score": 30,
+            "construction_stage_max": 35,
+            "grade_zh": "金質獎／最有利標領先級 (A+)",
+            "checks": [
+                {"id": "D1", "status": "達標", "points": 15, "max_points": 15, "title": "官方係數單一真源", "actual": "10/10 (100%)"},
+                {"id": "D5", "status": "達標", "points": 10, "max_points": 10, "title": "減碳成本效益 (LCC)", "actual": "預算影響 -0.64%"},
+            ],
+        },
+    }
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
+        rc = cli.cmd_audit("hydraulic", "", "水利工程", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "95/100" in out and "NT$20,338,500" in out and "-0.64%" in out and "57.74 -> 46.75" in out
