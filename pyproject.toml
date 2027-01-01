@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inlux-civesg"
-version = "3.13.0"
+version = "3.14.0"
 description = "Deterministic Taiwan Public Works Carbon Accounting (PCC eid=9599: 14,841 official records), Offline Native .ifc 3D STEP BIM QTO Extractor, 2027/7/1 LEBR CFR Pre-Assessment & MOEA 2026-11-04 Electrical Code CLI + MCP Stdio Bridge."
 readme = "README.md"
 license = "MIT"

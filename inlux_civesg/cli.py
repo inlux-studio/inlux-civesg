@@ -9,6 +9,7 @@ Commands:
   civesg haul --m3 10000 --base-km 20 --opt-km 8  Earthwork haul & site diesel carbon solver (free)
   civesg elec motor_branch --params '{"hp":50,"voltage_v":380,"length_m":65}'  MOEA 2026-11-04 electrical solvers (free)
   civesg diff before.civesg.json after.civesg.json  Two-project change-order carbon variance attribution (free)
+  civesg timeline --demo | v0.json v1.json v2.json  Multi-revision lifecycle trajectory V0->Vn (free)
   civesg portfolio --demo | proj1.civesg.json proj2.civesg.json  Multi-project rollup & EU CBAM cement/steel crosswalk (free)
   civesg mcp                            Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf
 """
@@ -307,6 +308,51 @@ def cmd_diff(before_path: str, after_path: str, use_demo: bool, scenario: str, a
     return 0
 
 
+def cmd_timeline(
+    snapshot_paths: list[str],
+    use_demo: bool,
+    scenario: str,
+    as_json: bool,
+    mcp_url: str,
+) -> int:
+    """Analyze multi-revision contract change-order carbon trajectory (V0 -> V1 -> V2 -> ... -> Vn)."""
+    base = mcp_url[:-4] if mcp_url.endswith("/mcp") else DEFAULT_BASE_URL
+    if use_demo or not snapshot_paths:
+        payload: dict[str, Any] = {"use_demo": True, "scenario": scenario}
+    else:
+        if len(snapshot_paths) < 2:
+            print("Provide at least 2 .civesg.json snapshots in chronological order (or pass --demo)", file=sys.stderr)
+            return 1
+        snaps: list[dict[str, Any]] = []
+        for sp in snapshot_paths:
+            p = Path(sp)
+            if not p.is_file():
+                print(f"File not found: {sp}", file=sys.stderr)
+                return 1
+            snaps.append(json.loads(p.read_text(encoding="utf-8-sig")))
+        payload = {"use_demo": False, "scenario": scenario, "snapshots": snaps}
+    st, data = _http_json(f"{base}/api/carbon/compare-revisions", method="POST", payload=payload)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    res = data.get("result") or data
+    s = res["summary"]
+    print(f"INLUX CivESG Multi-Revision Carbon Timeline ({s['revision_count']} revisions: V0 -> V{s['revision_count']-1})")
+    print("-" * 96)
+    for rv in res.get("revisions") or []:
+        print(
+            f"  {rv['rev_code']:<4} {rv['net_emission_tco2e']:>10,.2f} tCO2e  "
+            f"(step {rv['step_delta_tco2e']:+8,.2f}t | vs V0 {rv['cum_delta_from_v0_pct']:+6.2f}%)  {rv['revision_tag'][:42]}"
+        )
+    print("-" * 96)
+    print(
+        f"  Cumulative V0 -> V{s['revision_count']-1}: {s['cum_delta_tco2e']:+,.2f} tCO2e ({s['cum_delta_pct']:+.2f}%) | "
+        f"Step Reconciled: {s['total_step_reconciled_tco2e']:+,.2f}t"
+    )
+    print(f"Export Multi-Revision Live-Formula Excel & Native Trend PDF: {DEFAULT_BASE_URL}/?tab=timeline&demo=1#boq-change-order-card")
+    return 0
+
+
 def cmd_portfolio(
     snapshot_paths: list[str],
     use_demo: bool,
@@ -469,6 +515,12 @@ def main(argv: list[str] | None = None) -> None:
     p_df.add_argument("--scenario", default="baseline", choices=["baseline", "low_carbon"])
     p_df.add_argument("--json", action="store_true")
 
+    p_tl = sub.add_parser("timeline", help="Track multi-revision V0->V1->V2->Vn change-order carbon trajectories (2-12 snapshots)")
+    p_tl.add_argument("files", nargs="*", help="Chronologically ordered .civesg.json snapshot files")
+    p_tl.add_argument("--demo", action="store_true", help="Run built-in 4-stage Taiwan public works lifecycle demo (V0->V3)")
+    p_tl.add_argument("--scenario", default="baseline", choices=["baseline", "low_carbon"])
+    p_tl.add_argument("--json", action="store_true")
+
     p_pf = sub.add_parser("portfolio", help="Aggregate multiple .civesg.json projects + EU CBAM cement/steel crosswalk")
     p_pf.add_argument("files", nargs="*", help="One or more .civesg.json project snapshot files")
     p_pf.add_argument("--demo", action="store_true", help="Run built-in 4-project Taiwan contractor portfolio demo")
@@ -498,6 +550,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_elec(args.calc_type, args.params, ep))
     if args.command == "diff":
         raise SystemExit(cmd_diff(args.before_file, args.after_file, args.demo, args.scenario, args.json, ep))
+    if args.command == "timeline":
+        raise SystemExit(cmd_timeline(args.files, args.demo, args.scenario, args.json, ep))
     if args.command == "portfolio":
         raise SystemExit(cmd_portfolio(args.files, args.demo, args.eu_ets, args.fx, args.tw_fee, args.json, ep))
     if args.command == "mcp":

@@ -9,11 +9,11 @@
 
 > **零幻覺確定性工程查表與計算引擎**：內建行政院公共工程委員會 **`eid=9599`（115-11-16 發布版）14,841 筆官方碳排放係數**（8,456 筆實質非零＋54 筆負值植生固碳）、**2027/7/1 公有建築強制 LEBR 低蘊含碳 CFR 與 TABC 評定費模擬器**，以及 **2026-11-04 經濟部《用戶用電設備裝置規則》（1,014 條）7 項法定配線快算器**。
 
-- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 變更設計差異對照 ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
-- **2027/7/1 公有建築強制 LEBR 低蘊含碳前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
-- **免費審查樣本驗貨（直接下載 10 份無浮水印原檔：PCCES＋原生 1 頁 PDF＋LEBR＋2026 電氣＋Revit QTO CSV＋原生 IFC4 `.ifc`）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 電子領標文字層 `.pdf` ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 Revit/ArchiCAD `.ifc` 3D 模型 ＋ 髒標單 5 碼批次選配 ＋ 自訂 LCC 單價 ＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
+- **2027/7/1 公有建築強制 LEBR 低蘊含碳與 B-LCC / P-LCC 構件前評估試算器**：https://civesg.sitepulsefoundry.com/lebr
+- **免費審查樣本驗貨（直接下載 15 份無浮水印原檔：PCCES＋電子領標 PDF＋LEBR/B-LCC＋2026 電氣＋Revit IFC4＋1 頁組合 CBAM 原生 PDF）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區**：https://civesg.sitepulsefoundry.com/electrical
-- **24 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
+- **27 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
 
 ---
@@ -56,6 +56,14 @@ civesg elec conduit_fill --params '{"wires":[[38,3],[14,1]],"conduit_type":"RSG"
 # 8. 變更設計／雙專案 (.civesg.json) 碳排差異與恆等歸因拆解（ΔQ / ΔEF / 新增 / 刪減 / 運距）
 civesg diff orig_contract.civesg.json change_order_1.civesg.json
 civesg diff --demo
+
+# 9. 多版次契約變更歷程趨勢比較（V0 → V1 → V2 → V3，支援 2–12 版次）
+civesg timeline v0.civesg.json v1.civesg.json v2.civesg.json v3.civesg.json
+civesg timeline --demo
+
+# 10. 多專案營造廠年度組合彙整與 EU CBAM 水泥／鋼材出口碳費敏感度對照
+civesg portfolio proj1.civesg.json proj2.civesg.json
+civesg portfolio --demo --eu-ets 85 --tw-fee 300
 ```
 
 ## 串接 Claude Desktop / Cursor / Windsurf / Antigravity（MCP）
@@ -85,7 +93,7 @@ civesg diff --demo
 }
 ```
 
-## 5 支確定性公開 MCP 工具
+## 7 支確定性公開 MCP 工具
 
 | MCP 工具 | 用途與官方依據 |
 |---|---|
@@ -94,6 +102,8 @@ civesg diff --demo
 | `estimate_lebr_embodied_carbon` | 2027/7/1 公有建築強制 LEBR 減碳率 (CFR)、7 等級與 TABC 評定費模擬 |
 | `calculate_earthwork_haul_fuel_carbon` | 傾卸卡車運距（0.337）＋施工機具柴油（3.56）減碳確定性計算 |
 | `run_tw_electrical_2026_calc` | 2026-11-04 經濟部裝置規則 7 大求解器（馬達分路、安培折減、40% 管徑、壓降、變壓器短路 Icu、APFC、發電機步進） |
+| `analyze_portfolio_cbam_rollup` | 多專案年度組合碳排彙整＋EU CBAM Annex I（CN 2523 水泥／CN 7214 鋼筋／CN 7216 結構鋼）與台灣碳費對照 |
+| `analyze_revision_timeline` | 多版次契約變更減碳歷程（V0→V1→V2→...→Vn）逐階 0 誤差五維歸因與工項生命週期軌跡 |
 
 ## 審查級完整交付檔案（Web 工作台）
 

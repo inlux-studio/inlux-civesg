@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.13.0"
+    assert __version__ == "3.14.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -156,3 +156,31 @@ def test_cmd_portfolio_demo_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "4 projects" in out and "-17.31%" in out and "NT$980,000" in out
+
+
+def test_cmd_timeline_demo_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "result": {
+            "timeline_title": "2027 多版次示範",
+            "summary": {
+                "revision_count": 4,
+                "v0_net_tco2e": 1000.0,
+                "vn_net_tco2e": 740.0,
+                "cum_delta_tco2e": -260.0,
+                "cum_delta_pct": -26.0,
+                "total_step_reconciled_tco2e": -260.0,
+            },
+            "revisions": [
+                {"rev_code": "V0", "revision_tag": "V0 基本設計", "net_emission_tco2e": 1000.0, "step_delta_tco2e": 0.0, "cum_delta_from_v0_pct": 0.0},
+                {"rev_code": "V1", "revision_tag": "V1 細設低碳", "net_emission_tco2e": 860.0, "step_delta_tco2e": -140.0, "cum_delta_from_v0_pct": -14.0},
+                {"rev_code": "V2", "revision_tag": "V2 第1次變更", "net_emission_tco2e": 890.0, "step_delta_tco2e": 30.0, "cum_delta_from_v0_pct": -11.0},
+                {"rev_code": "V3", "revision_tag": "V3 竣工結算", "net_emission_tco2e": 740.0, "step_delta_tco2e": -150.0, "cum_delta_from_v0_pct": -26.0},
+            ],
+        },
+    }
+    with mock.patch.object(cli, "_http_json", return_value=(200, fake)):
+        rc = cli.cmd_timeline([], True, "baseline", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "4 revisions: V0 -> V3" in out and "-260.00 tCO2e (-26.00%)" in out
