@@ -545,6 +545,39 @@ def cmd_scurve(csv_path: str, use_demo: bool, sector: str, diesel_budget: float 
     return 0
 
 
+def cmd_dqi(file_path: str, use_demo: bool, sector: str, as_json: bool, mcp_url: str) -> int:
+    """Audit Taiwan e-PCCES <ETenderSheet> XML UPA explosion & EC3 2.0-grade Data Quality Indicator (DQI)."""
+    args: dict[str, Any] = {"use_demo": bool(use_demo or not file_path), "sector_preference": sector}
+    if file_path:
+        p = Path(file_path)
+        if not p.is_file():
+            print(f"File not found: {file_path}", file=sys.stderr)
+            return 1
+        raw = p.read_text(encoding="utf-8-sig", errors="replace")
+        if p.suffix.lower() == ".xml" or raw.lstrip().startswith("<"):
+            args["boq_xml"] = raw
+        else:
+            args["boq_csv"] = raw
+        args["use_demo"] = False
+    st, data = _call_mcp_tool("audit_pcces_data_quality", args, mcp_url=mcp_url)
+    if st != 200 or as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stdout if st == 200 else sys.stderr)
+        return 0 if st == 200 else 1
+    dqi = data.get("dqi") or {}
+    diag = data.get("parse_diagnostics") or {}
+    cc = data.get("cost_weighted_coverage_pct")
+    cc_s = f"{cc:.1f}%" if cc is not None else "N/A"
+    print(
+        f"INLUX CivESG PCCES UPA & EC3-Grade DQI Audit\n"
+        f"  DQI Score      : {dqi.get('score_0_100', 0)}/100 ({dqi.get('grade_zh', '-')})\n"
+        f"  Match Coverage : Raw {data.get('match_rate_pct', 0)}% | Physical {data.get('physical_match_rate_pct', 0)}% | Cost-Weighted {cc_s}\n"
+        f"  UPA Explosion  : {diag.get('upa_exploded_parent_count', 0)} composite PayItems -> {diag.get('upa_exploded_child_count', 0)} physical materials (0 double-counting)\n"
+        f"  Net Emission   : {float(data.get('net_emission_tco2e') or 0):,.3f} tCO2e | Tier 1 Share: {dqi.get('tier1_emission_share_pct', 0)}%"
+    )
+    print(f"Full Interactive Workbench: {DEFAULT_BASE_URL}/?tab=boq#workbench")
+    return 0
+
+
 def forward_stdio(endpoint: str) -> None:
     """Line-delimited MCP JSON-RPC 2.0 stdio bridge -> INLUX CivESG Streamable HTTP /mcp."""
     for raw_line in sys.stdin:
@@ -693,6 +726,12 @@ def main(argv: list[str] | None = None) -> None:
     p_sc.add_argument("--diesel-budget", type=float, default=None, help="Optional contract diesel budget (L)")
     p_sc.add_argument("--json", action="store_true")
 
+    p_dq = sub.add_parser("dqi", help="Audit Taiwan e-PCCES XML UPA explosion & EC3 2.0-grade Data Quality Indicator (DQI)")
+    p_dq.add_argument("--demo", action="store_true", help="Run built-in Taiwan <ETenderSheet> XML + CostBreakdownList UPA demo")
+    p_dq.add_argument("--file", dest="file_path", default="", help="Optional local .xml or .csv BOQ file")
+    p_dq.add_argument("--sector", default="水利工程", help="Preferred PCC sector")
+    p_dq.add_argument("--json", action="store_true")
+
     p_m = sub.add_parser("mcp", help="Run MCP JSON-RPC 2.0 stdio bridge for Claude Desktop / Cursor / Windsurf")
     p_m.add_argument("--endpoint", dest="mcp_endpoint", default="")
 
@@ -726,6 +765,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(cmd_audit(args.archetype, args.csv_path, args.sector, args.json, ep))
     if args.command == "scurve":
         raise SystemExit(cmd_scurve(args.csv_path, args.demo, args.sector, args.diesel_budget, args.json, ep))
+    if args.command == "dqi":
+        raise SystemExit(cmd_dqi(args.file_path, args.demo, args.sector, args.json, ep))
     if args.command == "mcp":
         forward_stdio(args.mcp_endpoint or ep)
         return

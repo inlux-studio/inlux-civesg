@@ -11,9 +11,9 @@
 
 - **Web 主工作台（支援 2027 雲端版 PCCES `.xlsx`/`.xls`/`.ods`/`.xml`/`.csv` ＋ 強化版電子領標文字層 `.pdf` ＋ 標單單價／預算影響比／每百萬元碳排強度 LCC 全面植入交付檔 ＋ 工程會 2027 公共工程碳排自評檢核表［設計／施工 8 大指標］＋ PCCES 標單單檔雙軌直出 LEBR ＋ 標單土方運距自動偵測 ＋ ABRI B-LCC/P-LCC 構件表 ＋ 原生 `.ifc` 3D 模型 ＋ 公共工程再生粒料與循環建材合規檢核 ＋ 全三模組 1 鍵技師簽證交件包 `.zip`［PCCES 9 檔／LEBR 7 檔／電氣 7 檔］＋ 多版次 V0→V3 變更歷程 ＋ 多專案組合 EU CBAM ＋ 伺服器直出原生 PDF）**：https://civesg.sitepulsefoundry.com/
 - **2027/7/1 公有建築強制 LEBR 低蘊含碳、B-LCC / P-LCC 構件與 PCCES 標單雙軌直出試算器（含 1 鍵 7 檔送審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/lebr
-- **免費審查樣本驗貨（直接下載 18 份無浮水印原檔：PCCES＋施工月報 S-Curve 摘要 PDF/CSV＋技師簽證附錄 DOCX＋電子領標 PDF＋LEBR/B-LCC＋2026 電氣＋Revit IFC4＋1 頁組合 CBAM 原生 PDF）**：https://civesg.sitepulsefoundry.com/sample-deliverables
+- **免費審查樣本驗貨（直接下載 19 份無浮水印原檔：PCCES＋官方 XML 單價分析＋施工月報 S-Curve 摘要 PDF/CSV＋技師簽證附錄 DOCX＋電子領標 PDF＋LEBR/B-LCC＋2026 電氣＋Revit IFC4＋1 頁組合 CBAM 原生 PDF）**：https://civesg.sitepulsefoundry.com/sample-deliverables
 - **2026-11-04 經濟部配電法定快算與預審專區（含 1 鍵 7 檔預審交件包 `.zip`）**：https://civesg.sitepulsefoundry.com/electrical
-- **31 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
+- **32 篇台灣 2027 實戰指南**：https://civesg.sitepulsefoundry.com/guides
 - **公開唯讀 Streamable HTTP MCP 端點（免金鑰）**：`https://civesg.sitepulsefoundry.com/mcp`
 
 ---

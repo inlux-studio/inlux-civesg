@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.sitepulsefoundry.civesg/inlux-civesg",
   "title": "INLUX CivESG — Taiwan PCC Carbon, LEBR 2027 & MOEA 2026 Electrical MCP",
-  "description": "Taiwan PCC eid=9599 carbon factors (14,841), Construction Monthly Valuation Carbon S-Curve (CPI-C & EAC), 2027 8-Point Carbon Self-Audit, PCCES->LEBR Dual-Track, BOQ Unit-Price LCC & MOEA 2026 MCP.",
-  "version": "3.19.0",
+  "description": "Taiwan PCC eid=9599 carbon factors (14,841), PCCES Unit-Price Analysis (UPA) Explosion & EC3-Grade DQI, Construction Carbon S-Curve (CPI-C & EAC), 2027 Self-Audit & MOEA 2026 MCP.",
+  "version": "4.0.0",
   "websiteUrl": "https://civesg.sitepulsefoundry.com/",
   "repository": {
     "url": "https://github.com/inlux-studio/inlux-civesg",
@@ -19,7 +19,7 @@
     {
       "registryType": "pypi",
       "identifier": "inlux-civesg",
-      "version": "3.19.0",
+      "version": "4.0.0",
       "transport": {
         "type": "stdio"
       },

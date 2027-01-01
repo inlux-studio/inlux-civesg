@@ -9,7 +9,7 @@ from inlux_civesg import __version__, cli
 
 
 def test_version_format() -> None:
-    assert __version__ == "3.19.0"
+    assert __version__ == "4.0.0"
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
@@ -314,3 +314,20 @@ def test_cmd_scurve_mocked(capsys) -> None:
     assert rc == 0
     out = capsys.readouterr().out
     assert "CPI-C: 1.088" in out and "EAC: 825.0 t" in out and "超排預警" in out
+
+
+def test_cmd_dqi_mocked(capsys) -> None:
+    fake = {
+        "ok": True,
+        "parse_diagnostics": {"upa_exploded_parent_count": 2, "upa_exploded_child_count": 6},
+        "match_rate_pct": 77.8,
+        "physical_match_rate_pct": 100.0,
+        "cost_weighted_coverage_pct": 100.0,
+        "net_emission_tco2e": 815.42,
+        "dqi": {"score_0_100": 98, "grade_zh": "審查優等級 (Tier 1 高度可溯源)", "tier1_emission_share_pct": 100.0},
+    }
+    with mock.patch.object(cli, "_call_mcp_tool", return_value=(200, fake)):
+        rc = cli.cmd_dqi("", True, "水利工程", False, cli.DEFAULT_MCP_URL)
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "98/100" in out and "2 composite PayItems -> 6 physical materials" in out and "Cost-Weighted 100.0%" in out
