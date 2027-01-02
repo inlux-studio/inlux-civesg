@@ -130,15 +130,15 @@ civesg dqi --csv my_boq.csv --sector 水利工程
 | `track_construction_carbon_scurve` | 施工階段月報／估驗計價碳排累計 S-Curve 追蹤（核定減碳目標 vs 累計實做碳排、CPI-C 執行績效與 EAC 完工碳排預測） |
 | `audit_pcces_data_quality` | PCCES 標單 EC3 等級資料品質指數（DQI 0–100）、三格式單價分析展開（XML / Excel Format A/B/C）覆蓋率與零雙計資源統計表交叉稽核 |
 
-## 審查級完整交付檔案（Web 工作台）
+## 審查級完整交付檔案（Web 工作台 · v5.4.0）
 
 CLI 與 MCP 查表／計算永久免費開放。如需上傳整份 2027 雲端版 PCCES（`.xlsx`/`.xls`/`.ods`/`.xml`/`.csv`）一鍵產出審查可交付原檔：
-- **100% `SUMIF` 活公式 `.xlsx` 精算工作簿**（3 工作表，改數量立即連動重算）
-- **7 節完整標楷體 Word (`.docx`) ＋ 政府 ODF (`.odt`) 服務建議書減碳專章**
-- **2027 LEBR 專屬前評估報告（`.docx` / `.odt` / 活公式 `.xlsx`）**
-- **2026-11-04 配電 60 點預審意見書（`.docx` / 活公式 `.xlsx` / A4 PDF）**
+- **5 表高呼吸活公式 `.xlsx` 精算工作簿**（總表 LCC／2027 自評與 80/20 熱點／低碳明細／基準明細／DQI 與單價分析溯源，改數量立即連動重算）
+- **4 頁瑞士排印完整佐證計算書 `.pdf` ＋ 標楷體 Word (`.docx`) 服務建議書專章 ＋ 政府 ODF (`.odt`)**（三檔印出同一組 16 碼 SHA-256 防篡改指紋，大標單自動切換 80/20 智慧摘要模式）
+- **2027 LEBR 專屬前評估報告（`.docx` / `.odt` / 活公式 `.xlsx` / 原生 `.pdf`）**
+- **2026-11-04 配電 60 點預審意見書（`.docx` / 活公式 `.xlsx` / 原生 `.pdf`）**
 
-👉 單案交付包 **NT$590（含稅・30 天無限重算）** ／ 事務所年度買斷 **NT$4,990（365 天一次付清・免自動續扣）**：https://civesg.sitepulsefoundry.com/?tab=pricing#workbench
+👉 單案交付包 **NT$590（含稅・30 天無限重算）** ／ 事務所年度買斷 **NT$4,990（365 天一次付清・免自動續扣・支援企業請購報價單與台灣三聯式統一發票預約登記）**：https://civesg.sitepulsefoundry.com/?tab=pricing#workbench
 
 ---
 
