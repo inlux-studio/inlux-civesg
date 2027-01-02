@@ -3,13 +3,28 @@ from __future__ import annotations
 
 import io
 import json
+import re
+from pathlib import Path
 from unittest import mock
 
 from inlux_civesg import __version__, cli
 
 
+def _read_pyproject_version() -> str:
+    raw = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    try:
+        import tomllib
+
+        return str(tomllib.loads(raw)["project"]["version"])
+    except ModuleNotFoundError:
+        match = re.search(r'(?ms)^\[project\].*?^version\s*=\s*"([^"]+)"', raw)
+        assert match, "Could not parse [project].version from pyproject.toml"
+        return match.group(1)
+
+
 def test_version_format() -> None:
-    assert __version__ == "5.0.0"
+    expected = _read_pyproject_version()
+    assert expected and __version__ == expected
 
 
 def test_cmd_lebr_mocked(capsys) -> None:
